@@ -1,0 +1,140 @@
+/* Storefront sidebar (desktop: डावीकडे उघडझाप होणारी, mobile: ☰ दाबल्यावर येणारी drawer).
+   रंग बदलायचे असतील तर वरचे --ss-* बदला.
+   --ss-top: TSX मधून सेट होतो (announcement bar ची उंची), त्यामुळे sidebar header च्या level ला सुरू होते. */
+
+.site-sidebar {
+  --ss-surface: #0b2117;
+  --ss-border: rgb(215 184 102 / 22%);
+  --ss-text: rgb(247 243 232 / 75%);
+  --ss-accent: #d7b866;
+  --ss-active: rgb(215 184 102 / 16%);
+  --ss-tip: #f7f3e8;
+  --ss-tip-text: #071a12;
+
+  position: fixed; top: var(--ss-top, 0px); left: 0; bottom: 0;
+  z-index: 50;
+  overflow: hidden;
+  display: flex; flex-direction: column; gap: 12px;
+  width: 84px; padding: 20px;
+  border: 0; border-right: 1px solid var(--ss-border); border-radius: 0;
+  background: var(--ss-surface);
+  box-shadow: 8px 0 30px rgb(0 0 0 / 25%);
+  color: var(--ss-text);
+  transition: width 0.35s ease;
+}
+.site-sidebar.is-open { width: 264px; }
+
+/* ---- वरचा भाग ---- */
+.ss-profile { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; flex-shrink: 0; }
+
+.ss-who { min-width: 0; line-height: 1.2; white-space: nowrap; padding-left: 12px; }
+.ss-who span { display: block; color: var(--ss-accent); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; }
+
+.ss-collapse {
+  position: absolute; top: 0; right: 0;
+  display: grid; place-items: center;
+  width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 10px;
+  background: transparent; color: var(--ss-text);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.ss-collapse:hover { background: var(--ss-active); color: var(--ss-accent); }
+.ss-collapse .icon { width: 20px; height: 20px; }
+
+/* बंद असताना फक्त बटण दिसतं; उघडल्यावर नाव */
+.ss-who { opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.site-sidebar.is-open .ss-who, .site-sidebar.is-mobile-open .ss-who {
+  opacity: 1; pointer-events: auto; transition: opacity 0.25s 0.1s;
+}
+
+/* ---- Menu ---- */
+.ss-nav {
+  flex: 1; min-height: 0;
+  overflow-x: hidden; overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(215 184 102 / 35%) transparent;
+}
+.ss-nav::-webkit-scrollbar { width: 4px; }
+.ss-nav::-webkit-scrollbar-thumb { border-radius: 4px; background: rgb(215 184 102 / 35%); }
+
+.ss-group + .ss-group { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ss-border); }
+
+.site-sidebar .item {
+  position: relative;
+  display: flex; align-items: center; gap: 16px;
+  width: 100%; height: 48px; flex: 0 0 48px;
+  margin: 0; padding: 0;
+  border: 0; background: none;
+  color: var(--ss-text);
+  font: inherit; text-align: left; text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.site-sidebar .item::before {
+  content: "";
+  position: absolute; left: 0; top: 50%;
+  translate: 0 -50%;
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  transition: width 0.35s ease, background-color 0.2s;
+}
+.site-sidebar.is-open .item::before,
+.site-sidebar.is-mobile-open .item::before { width: 100%; height: 44px; }
+
+.site-sidebar .item > .icon, .site-sidebar .item p { position: relative; z-index: 1; }
+.site-sidebar .item > .icon { width: 20px; height: 20px; margin: 0 12px; flex: 0 0 20px; }
+
+.site-sidebar .item p { margin: 0; font-size: 15px; opacity: 0; white-space: nowrap; transition: opacity 0.15s; }
+.site-sidebar.is-open .item p,
+.site-sidebar.is-mobile-open .item p { opacity: 1; transition: opacity 0.25s 0.1s; }
+
+.site-sidebar .item.active { color: var(--ss-accent); }
+.site-sidebar .item.active::before { background: var(--ss-active); }
+.site-sidebar .item:hover { color: var(--ss-accent); }
+.site-sidebar .item--danger:hover { color: #ff8a80; }
+
+/* बंद असताना hover केल्यावर नाव दाखवणारा tooltip */
+.site-sidebar:not(.is-open):not(.is-mobile-open) .item p {
+  position: fixed; left: 96px; top: auto; z-index: 10;
+  padding: 6px 10px; border-radius: 8px;
+  background: var(--ss-tip); color: var(--ss-tip-text);
+  font-size: 13px; font-weight: 500;
+  pointer-events: none; opacity: 0; transition: none;
+}
+.site-sidebar:not(.is-open):not(.is-mobile-open) .item:hover p { animation: ss-tooltip 0.15s ease 0.2s both; }
+
+@keyframes ss-tooltip { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- सगळ्यात खाली: Settings / Login / Logout ---- */
+.ss-bottom { flex-shrink: 0; padding-top: 8px; border-top: 1px solid var(--ss-border); }
+
+/* ---- Page content ला जागा ---- */
+.ss-backdrop { display: none; }
+
+@media (min-width: 768px) {
+  .site-main { padding-left: 84px; transition: padding-left 0.35s ease; }
+  .site-sidebar.is-open ~ .site-main { padding-left: 264px; }
+}
+
+/* ---- Mobile: ☰ दाबल्यावर आतून येणारी drawer (header च्या level पासून) ---- */
+@media (max-width: 767px) {
+  .ss-backdrop { display: block; position: fixed; inset: 0; z-index: 55; border: 0; background: rgb(0 0 0 / 55%); }
+
+  .site-sidebar, .site-sidebar.is-open {
+    top: calc(var(--ss-top, 0px) + 12px); left: 12px; bottom: 12px;
+    z-index: 60;
+    border: 1px solid var(--ss-border); border-radius: 24px;
+    box-shadow: 0 24px 60px rgb(0 0 0 / 35%);
+    width: min(280px, calc(100vw - 24px));
+    transform: translateX(calc(-100% - 24px));
+    visibility: hidden;
+    transition: transform 0.3s ease, visibility 0s 0.3s;
+  }
+  .site-sidebar.is-mobile-open { transform: none; visibility: visible; transition: transform 0.3s ease; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-sidebar, .site-main, .site-sidebar .item::before { transition: none !important; }
+}

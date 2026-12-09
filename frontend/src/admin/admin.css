@@ -1,0 +1,170 @@
+/* Admin sidebar चा CSS. सगळं .admin-page खाली आहे, म्हणून बाकी साईटला धक्का लागत नाही.
+   रंग बदलायचे असतील तर --accent / --active बदला. */
+
+.admin-page {
+  --page: #eef0f4; --surface: #ffffff; --text: #2b303b; --soft: #5d6472; --muted: #99a0ad;
+  --border: #eaedf1; --chip: #f2f4f7; --accent: #0f6b4a; --active: rgb(15 107 74 / 10%);
+  --tip: #2b303b; --tip-text: #ffffff; --shadow: 0 24px 60px rgb(30 41 59 / 12%);
+  min-height: 100vh;
+  display: flex;
+  background: var(--page);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.admin-page.dark {
+  color-scheme: dark;
+  --page: #1e2430; --surface: #0e1116; --text: #dfe3ea; --soft: #949cab; --muted: #69717f;
+  --border: #1c222c; --chip: #191e27; --accent: #d7b866; --active: rgb(215 184 102 / 18%);
+  --tip: var(--surface); --tip-text: #dfe3ea; --shadow: none;
+}
+
+.admin-page .sidebar {
+  position: fixed; top: 24px; left: 24px; bottom: 24px;
+  overflow: hidden;
+  display: flex; flex-direction: column; gap: 16px;
+  width: 84px; padding: 20px;
+  border: 1px solid var(--border); border-radius: 24px;
+  background: var(--surface); box-shadow: var(--shadow);
+  transition: width 0.35s ease;
+  z-index: 5;
+}
+.admin-page .sidebar.open { width: 264px; }
+
+.admin-page .profile { position: relative; display: flex; align-items: center; min-height: 44px; }
+
+.admin-page .avatar {
+  width: 36px; height: 36px; flex: 0 0 36px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--active); color: var(--accent);
+  font-weight: 700;
+}
+
+.admin-page .collapse-btn {
+  position: absolute; top: 0; right: 0;
+  display: grid; place-items: center;
+  width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 10px;
+  background: transparent; color: var(--soft);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.admin-page .collapse-btn:hover { background: var(--active); color: var(--accent); }
+
+.admin-page nav { display: flex; flex-direction: column; min-height: 0; }
+
+.admin-page .item {
+  position: relative;
+  display: flex; align-items: center; gap: 16px;
+  height: 56px; flex: 0 0 56px;
+  color: var(--soft);
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.admin-page .item::before {
+  content: "";
+  position: absolute; left: 0; top: 50%;
+  translate: 0 -50%;
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  transition: width 0.35s ease, height 0.35s ease, background-color 0.2s;
+}
+.admin-page .sidebar.open .item::before { width: 100%; height: 56px; }
+
+.admin-page .item > .icon,
+.admin-page .item p { position: relative; z-index: 1; }
+
+.admin-page .item > .icon { width: 20px; height: 20px; margin: 0 11px; flex: 0 0 20px; }
+
+.admin-page .item p {
+  margin: 0; font-size: 15px;
+  opacity: 0; white-space: nowrap;
+  transition: opacity 0.15s;
+}
+.admin-page .sidebar.open .item p { opacity: 1; transition: opacity 0.25s 0.1s; }
+
+.admin-page .item.active { color: var(--accent); }
+.admin-page .item.active::before { background: var(--active); }
+.admin-page .item:hover { color: var(--accent); }
+
+/* sidebar बंद असताना hover केल्यावर नाव दाखवणारा tooltip */
+.admin-page .sidebar:not(.open) .item p {
+  position: fixed; left: 116px; top: auto; z-index: 10;
+  padding: 6px 10px; border-radius: 8px;
+  background: var(--tip); color: var(--tip-text);
+  font-size: 13px; white-space: nowrap;
+  pointer-events: none; opacity: 0; transition: none;
+}
+.admin-page .sidebar:not(.open) .item:hover p { animation: tooltip 0.15s ease 0.3s both; }
+
+@keyframes tooltip {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* खालची 4 बटणे: बंद असताना उभी, उघडल्यावर आडवी */
+.admin-page .actions {
+  position: relative; flex-shrink: 0;
+  height: 200px; margin-top: auto;
+  transition: height 0.35s ease;
+}
+.admin-page .sidebar.open .actions { height: 44px; }
+
+.admin-page .action {
+  position: absolute; left: 0;
+  display: grid; place-items: center;
+  width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 10px;
+  background: var(--chip); color: var(--soft);
+  cursor: pointer;
+  transition: top 0.35s ease, left 0.35s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.admin-page .action:nth-child(1) { top: 156px; }
+.admin-page .action:nth-child(2) { top: 104px; }
+.admin-page .action:nth-child(3) { top: 52px; }
+.admin-page .action:nth-child(4) { top: 0; }
+
+.admin-page .action:hover { background: var(--accent); color: #ffffff; }
+
+.admin-page .sidebar.open .action { top: 0; }
+.admin-page .sidebar.open .action:nth-child(2) { left: 60px; }
+.admin-page .sidebar.open .action:nth-child(3) { left: 120px; }
+.admin-page .sidebar.open .action:nth-child(4) { left: 180px; }
+
+.admin-page .action .icon { width: 20px; height: 20px; }
+
+/* उजवीकडचा मुख्य भाग */
+.admin-page .content {
+  width: 100%; min-height: 100vh;
+  padding: 72px 72px 72px 140px;
+  transition: padding-left 0.35s ease;
+}
+.admin-page .sidebar.open ~ .content { padding-left: 320px; }
+
+.admin-page .welcome { max-width: 620px; margin: 40px auto; }
+
+.admin-page .eyebrow {
+  color: var(--accent);
+  font-size: 12px; font-weight: 700; letter-spacing: 0.14em;
+}
+
+.admin-page .welcome h1 { margin: 10px 0; font-size: clamp(32px, 5vw, 48px); }
+.admin-page .welcome p { color: var(--soft); line-height: 1.6; }
+
+@media (max-width: 600px) {
+  .admin-page .sidebar { top: 12px; left: 12px; bottom: 12px; }
+  .admin-page .sidebar.open { width: min(264px, calc(100vw - 24px)); }
+  .admin-page .content { padding: 48px 24px 48px 116px; }
+  .admin-page .sidebar.open ~ .content { padding-left: 116px; }
+}
+
+/* menu items आणि बटणे <a> (Link) असल्यामुळे underline काढतो */
+.admin-page a.item,
+.admin-page a.action { text-decoration: none; }
+
+/* dark मध्ये accent सोनेरी आहे, म्हणून hover वर गडद अक्षर */
+.admin-page.dark .action:hover { color: #0e1116; }

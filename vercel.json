@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "installCommand": "npm install",
+  "buildCommand": "npm run build:frontend",
+  "outputDirectory": "frontend/dist",
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.ts" },
+    { "source": "/((?!api/|images/|assets/|robots\\.txt|sitemap\\.xml).*)", "destination": "/index.html" }
+  ]
+}

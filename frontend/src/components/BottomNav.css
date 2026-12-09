@@ -1,0 +1,169 @@
+/* मोबाइल bottom navbar: सरकणारा notch + bubble. Colors साईटच्या theme प्रमाणे. */
+.bnav {
+  --bnav-bar: #071a12;   /* forest */
+  --bnav-page: #f7f3e8;  /* cream: notch चा रंग पेजच्या रंगासारखा हवा */
+  --bnav-icon: rgba(247, 243, 232, 0.7);
+  --bnav-gold: #d7b866;
+
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 30;
+  padding: 22px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--bnav-page);
+}
+
+@media (min-width: 768px) {
+  .bnav { display: none; }
+}
+
+.bnav__bar {
+  position: relative;
+  max-width: 440px;
+  height: 64px;
+  margin: 0 auto;
+  border-radius: 36px;
+  background: var(--bnav-bar);
+  box-shadow: 0 16px 36px rgba(7, 26, 18, 0.28);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---- Slider, notch, bubble ---- */
+.bnav__slider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 20%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  z-index: 10;
+  pointer-events: none;
+  transition: left 0.48s cubic-bezier(0.22, 1.5, 0.4, 1), opacity 0.2s;
+}
+.bnav__slider.is-dragging { transition: none; }
+.bnav__slider.is-hidden { opacity: 0; }
+
+.bnav__notch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 92px;
+  height: 34px;
+  transform: translateX(-50%);
+}
+.bnav__notch-fill { fill: var(--bnav-page); }
+.bnav__notch-line { stroke: rgba(215, 184, 102, 0.35); stroke-width: 1.2; }
+
+.bnav__bubble {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  width: 52px;
+  height: 52px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #071a12;
+  background: linear-gradient(135deg, #ecd48f 0%, #d7b866 50%, #a8893f 100%);
+  box-shadow: 0 10px 22px rgba(168, 137, 63, 0.45), 0 3px 8px rgba(0, 0, 0, 0.2),
+    inset 0 1px 2px rgba(255, 255, 255, 0.5);
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+  transition: transform 0.2s ease, box-shadow 0.2s;
+}
+.bnav__bubble:active {
+  cursor: grabbing;
+  transform: translateX(-50%) scale(1.06);
+}
+
+.bnav__bubble-icon {
+  display: flex;
+  pointer-events: none;
+  animation: bnav-pop 0.36s ease;
+}
+.bnav__bubble-icon svg { width: 24px; height: 24px; stroke-width: 2.2; }
+
+@keyframes bnav-pop {
+  0% { transform: scale(0.45) translateY(6px); opacity: 0; }
+  70% { transform: scale(1.16); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+/* ---- Tabs ---- */
+.bnav__tabs {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bnav__tabs li { flex: 1; display: flex; }
+
+.bnav__tab {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bnav-icon);
+  -webkit-tap-highlight-color: transparent;
+}
+.bnav__tab svg {
+  width: 24px;
+  height: 24px;
+  transition: opacity 0.2s, transform 0.25s, color 0.2s;
+}
+.bnav__tab:active svg { transform: scale(0.85); }
+/* active tab चा icon bubble मध्ये दिसतो */
+.bnav__tab.is-active svg { opacity: 0; transform: scale(0.5); }
+
+/* hover tooltip (फक्त mouse असलेल्या device वर) */
+@media (hover: hover) {
+  .bnav__tab:hover svg { color: var(--bnav-gold); transform: scale(1.12); }
+  .bnav__tab::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    top: -34px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(7, 26, 18, 0.92);
+    color: #f7f3e8;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.2s, transform 0.25s;
+  }
+  .bnav__tab:hover:not(.is-active)::after { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- Cart badge ---- */
+.bnav__badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #071a12;
+  color: #d7b866;
+  font-size: 10px;
+  font-weight: 700;
+}
+.bnav__tab .bnav__badge { top: 10px; right: calc(50% - 22px); background: #d7b866; color: #071a12; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bnav__slider, .bnav__bubble-icon { transition: none; animation: none; }
+}
