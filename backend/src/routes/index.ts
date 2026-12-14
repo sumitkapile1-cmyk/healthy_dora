@@ -67,6 +67,7 @@ admin.put('/products/:id', ah(products.adminUpdateProduct));
 admin.delete('/products/:id', ah(products.adminArchiveProduct));
 admin.get('/orders', ah(adminCtrl.listOrders));
 admin.put('/orders/:id', ah(adminCtrl.updateOrderStatus));
+admin.get('/customers', ah(adminCtrl.listCustomers));
 admin.get('/enquiries', ah(adminCtrl.listEnquiries));
 admin.put('/enquiries/:id', ah(adminCtrl.updateEnquiryStatus));
 admin.get('/coupons', ah(adminCtrl.listCoupons));

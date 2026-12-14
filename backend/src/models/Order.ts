@@ -25,6 +25,12 @@ export type OrderStatus = 'pending' | 'confirmed' | 'packed' | 'shipped' | 'deli
 export type PaymentMethod = 'cod' | 'razorpay';
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
 
+export interface IStatusEvent {
+  status: string;
+  at: Date;
+  note?: string;
+}
+
 export interface IOrder extends Document {
   orderNumber: string;
   user: Types.ObjectId;
@@ -40,6 +46,12 @@ export interface IOrder extends Document {
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
   status: OrderStatus;
+  courierName?: string;
+  trackingNumber?: string;
+  trackingUrl?: string;
+  expectedDeliveryDate?: string;
+  adminNote?: string;
+  statusHistory?: IStatusEvent[];
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -93,6 +105,18 @@ const orderSchema = new Schema<IOrder>(
       default: 'pending',
       index: true,
     },
+    courierName: String,
+    trackingNumber: String,
+    trackingUrl: String,
+    expectedDeliveryDate: String,
+    adminNote: String,
+    statusHistory: [
+      {
+        status: { type: String, required: true },
+        at: { type: Date, default: Date.now },
+        note: String,
+      },
+    ],
     notes: String,
   },
   { timestamps: true }

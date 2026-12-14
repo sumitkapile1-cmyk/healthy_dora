@@ -28,9 +28,9 @@ const categoriesData = [
     image: '/images/categories/vegetable-powders.jpg',
   },
   {
-    name: 'Herbal & Superfood Powders',
+    name: 'Herbal & Superfoods',
     description: 'Single-origin botanical and superfood powders crafted to preserve vibrant natural chlorophyll and antioxidants.',
-    image: '/images/categories/vegetable-powders.jpg',
+    image: '/images/categories/herbal-superfoods.jpg',
   },
 ];
 
@@ -252,7 +252,7 @@ const productsData = [
   // Herbal & Superfood Powders (100 g pouch from image 2 bottom right)
   {
     name: 'Dehydrated Moringa Powder',
-    category: 'Herbal & Superfood Powders',
+    category: 'Herbal & Superfoods',
     packSize: '100 g',
     price: 249,
     salePrice: 209,

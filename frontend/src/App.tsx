@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
+import AdminCustomers from './admin/AdminCustomers';
 import AdminEnquiries from './admin/AdminEnquiries';
 import AdminHome from './admin/AdminHome';
 import AdminLayout from './admin/AdminLayout';
@@ -42,6 +43,7 @@ export default function App() {
         <Route index element={<AdminHome />} />
         <Route path="products" element={<AdminProducts />} />
         <Route path="orders" element={<AdminOrders />} />
+        <Route path="customers" element={<AdminCustomers />} />
         <Route path="enquiries" element={<AdminEnquiries />} />
       </Route>
 

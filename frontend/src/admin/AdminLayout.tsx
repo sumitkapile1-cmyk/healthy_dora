@@ -16,6 +16,7 @@ const DashIcon = () => <Ico><rect width="7" height="9" x="3" y="3" rx="1" /><rec
 const BoxIcon = () => <Ico><path d="M21 8v8a2 2 0 0 1-1 1.73l-7 4a2 2 0 0 1-2 0l-7-4A2 2 0 0 1 3 16V8a2 2 0 0 1 1-1.73l7-4a2 2 0 0 1 2 0l7 4A2 2 0 0 1 21 8Z" /><path d="M12 22V12" /><path d="m3.3 7 8.7 5 8.7-5" /></Ico>;
 const BagIcon = () => <Ico><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" /></Ico>;
 const MsgIcon = () => <Ico><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></Ico>;
+const UsersIcon = () => <Ico><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></Ico>;
 const StoreIcon = () => <Ico><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M9 22V12h6v10" /></Ico>;
 const MoonIcon = () => <Ico><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></Ico>;
 const SunIcon = () => <Ico><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></Ico>;
@@ -27,6 +28,7 @@ const menu = [
   { to: '/admin', label: 'Overview', icon: <DashIcon />, end: true },
   { to: '/admin/products', label: 'Products', icon: <BoxIcon /> },
   { to: '/admin/orders', label: 'Orders', icon: <BagIcon /> },
+  { to: '/admin/customers', label: 'Customers', icon: <UsersIcon /> },
   { to: '/admin/enquiries', label: 'Enquiries', icon: <MsgIcon /> },
 ];
 
@@ -44,7 +46,7 @@ export default function AdminLayout() {
     <div className={`admin-page${dark ? ' dark' : ''}`}>
       <aside className={`sidebar${open ? ' open' : ''}`}>
         <div className="profile">
-          <div className="avatar" aria-label="Admin avatar">{user.name.charAt(0).toUpperCase()}</div>
+          <img src="/images/logo/dora-logo.svg" alt="Healthy DORA" className="h-9 w-auto rounded-lg object-contain" />
           <button
             type="button"
             className="collapse-btn"

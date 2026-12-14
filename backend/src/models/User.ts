@@ -16,6 +16,8 @@ export interface IUser extends Document {
   otpExpiresAt?: Date;
   otpResendAfter?: Date;
   cart: ICartItem[];
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 const cartItemSchema = new Schema<ICartItem>(

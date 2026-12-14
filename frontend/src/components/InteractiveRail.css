@@ -26,8 +26,6 @@
   align-items: flex-start;
   gap: 22px;
   overflow-x: auto;
-  scroll-behavior: smooth;
-  scroll-snap-type: x mandatory;
   padding: 0 32px 16px;
   scrollbar-width: none;
   cursor: grab;

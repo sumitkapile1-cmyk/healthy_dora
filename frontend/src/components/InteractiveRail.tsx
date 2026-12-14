@@ -25,22 +25,42 @@ export default function InteractiveRail({
     return products.filter((p) => p.category?.slug === activeCat);
   }, [products, activeCat]);
 
+  const marqueeItems = useMemo(() => (visible.length > 1 ? [...visible, ...visible] : visible), [visible]);
+
   useEffect(() => {
     if (visible.length > 0 && !visible.some((p) => p._id === selectedId)) {
       setSelectedId(visible[0]._id);
     }
   }, [visible, selectedId]);
 
-  // Subtle auto-glide along the rail unless user is hovering/interacting
+  // Continuous slow right-to-left infinite marquee unless paused or reduced-motion
   useEffect(() => {
-    if (paused || visible.length <= 2) return;
-    const timer = setInterval(() => {
+    if (paused || visible.length <= 1) return;
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+
+    let raf = 0;
+    let last = performance.now();
+    const pxPerSec = 36; // slow, luxury right-to-left glide
+
+    const step = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
       const el = trackRef.current;
-      if (!el) return;
-      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 20;
-      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + 242, behavior: 'smooth' });
-    }, 3400);
-    return () => clearInterval(timer);
+      if (el) {
+        const half = el.scrollWidth / 2;
+        if (half > 0) {
+          el.scrollLeft += pxPerSec * dt;
+          if (el.scrollLeft >= half) {
+            el.scrollLeft -= half;
+          }
+        }
+      }
+      raf = requestAnimationFrame(step);
+    };
+
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
   }, [paused, visible.length]);
 
   function scrollRail(dir: -1 | 1) {
@@ -119,13 +139,18 @@ export default function InteractiveRail({
 
         <div className="rail-bar" aria-hidden="true" />
 
-        <div ref={trackRef} className="rail-track">
-          {visible.map((p) => {
+        <div
+          ref={trackRef}
+          className="rail-track"
+          onTouchStart={() => setPaused(true)}
+          onTouchEnd={() => setPaused(false)}
+        >
+          {marqueeItems.map((p, idx) => {
             const price = effectiveUnitPrice(p);
             const isSelected = p._id === activeProduct?._id;
             return (
               <div
-                key={p._id}
+                key={`${p._id}-${idx}`}
                 className={`rail-hanger${isSelected ? ' is-active' : ''}`}
                 onMouseEnter={() => setSelectedId(p._id)}
                 onClick={() => setSelectedId(p._id)}
