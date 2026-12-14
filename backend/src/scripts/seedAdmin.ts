@@ -13,13 +13,14 @@ async function main() {
   if (await User.exists({ role: 'admin' })) {
     console.log('An admin already exists. Nothing to do.');
   } else {
-    await User.create({
-      name: ADMIN_NAME,
-      email: ADMIN_EMAIL.toLowerCase(),
-      passwordHash: await bcrypt.hash(ADMIN_PASSWORD, 12),
-      role: 'admin',
-    });
-    console.log('Admin created. Now delete ADMIN_PASSWORD from backend/.env.');
+    const email = ADMIN_EMAIL.toLowerCase();
+    const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
+    await User.findOneAndUpdate(
+      { email },
+      { name: ADMIN_NAME, email, passwordHash, role: 'admin', isVerified: true },
+      { upsert: true, new: true }
+    );
+    console.log('Admin created and verified. Now delete ADMIN_PASSWORD from backend/.env.');
   }
   await mongoose.disconnect();
 }

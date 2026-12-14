@@ -4,6 +4,7 @@ import { CookieOptions, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
 import { IUser, User } from '../models/User';
+import { sendOtpEmail } from '../services/email';
 import { AppError } from '../utils/AppError';
 import { loginSchema, registerSchema, resendOtpSchema, verifyOtpSchema } from '../validators/schemas';
 
@@ -59,6 +60,7 @@ async function issueOtpForUser(user: IUser) {
   if (env.NODE_ENV !== 'production') {
     console.log(`[DORA OTP] ${user.email} (${user.phone || 'no-phone'}): ${otp}`);
   }
+  await sendOtpEmail(user.email, user.name, otp);
   return otp;
 }
 
