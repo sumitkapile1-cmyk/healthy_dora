@@ -15,6 +15,7 @@ export interface IUser extends Document {
   otpHash?: string;
   otpExpiresAt?: Date;
   otpResendAfter?: Date;
+  otpAttempts?: number;
   cart: ICartItem[];
   createdAt?: Date;
   updatedAt?: Date;
@@ -39,6 +40,7 @@ const userSchema = new Schema<IUser>(
     otpHash: { type: String, select: false },
     otpExpiresAt: { type: Date, select: false },
     otpResendAfter: { type: Date, select: false },
+    otpAttempts: { type: Number, default: 0, select: false },
     cart: { type: [cartItemSchema], default: [] },
   },
   { timestamps: true }

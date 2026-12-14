@@ -41,12 +41,10 @@ function generateOtp(): string {
   return String(crypto.randomInt(100000, 1000000));
 }
 
-function maskContact(email: string, phone?: string): string {
-  if (phone && phone.length >= 10) {
-    return `+91 XXXXX ${phone.slice(-5)}`;
-  }
+function maskContact(email: string): string {
   const [local, domain] = email.split('@');
-  const shown = local.slice(0, 2);
+  if (!domain) return email;
+  const shown = local.slice(0, Math.min(2, local.length));
   return `${shown}***@${domain}`;
 }
 
@@ -55,12 +53,19 @@ async function issueOtpForUser(user: IUser) {
   user.otpHash = hashOtp(otp);
   user.otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
   user.otpResendAfter = new Date(Date.now() + 30 * 1000);
+  user.otpAttempts = 0;
   await user.save();
 
   if (env.NODE_ENV !== 'production') {
-    console.log(`[DORA OTP] ${user.email} (${user.phone || 'no-phone'}): ${otp}`);
+    console.log(`[DORA OTP] ${user.email}: ${otp}`);
   }
-  await sendOtpEmail(user.email, user.name, otp);
+  try {
+    await sendOtpEmail(user.email, user.name, otp);
+  } catch (err) {
+    user.otpResendAfter = undefined;
+    await user.save().catch(() => undefined);
+    throw err;
+  }
   return otp;
 }
 
@@ -94,7 +99,7 @@ export async function register(req: Request, res: Response) {
   res.status(201).json({
     requiresOtp: true,
     email: user.email,
-    maskedTarget: maskContact(user.email, user.phone),
+    maskedTarget: maskContact(user.email),
     resendInSeconds: 30,
     ...(env.NODE_ENV !== 'production' ? { devOtp: otp } : {}),
   });
@@ -102,15 +107,26 @@ export async function register(req: Request, res: Response) {
 
 export async function verifyOtp(req: Request, res: Response) {
   const data = verifyOtpSchema.parse(req.body);
-  const user = await User.findOne({ email: data.email }).select('+otpHash +otpExpiresAt');
+  const user = await User.findOne({ email: data.email }).select('+otpHash +otpExpiresAt +otpAttempts');
   if (!user || !user.otpHash || !user.otpExpiresAt) {
     throw new AppError(400, 'Invalid OTP. Please try again.');
   }
   if (user.otpExpiresAt.getTime() < Date.now()) {
     throw new AppError(400, 'OTP expired. Please request a new code.');
   }
+  if ((user.otpAttempts ?? 0) >= 5) {
+    user.otpHash = undefined;
+    user.otpExpiresAt = undefined;
+    user.otpAttempts = 0;
+    await user.save();
+    throw new AppError(429, 'Too many invalid OTP attempts. Please request a new code.');
+  }
   const incomingHash = hashOtp(data.otp);
-  if (!crypto.timingSafeEqual(Buffer.from(incomingHash), Buffer.from(user.otpHash))) {
+  const a = Buffer.from(incomingHash);
+  const b = Buffer.from(user.otpHash);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    user.otpAttempts = (user.otpAttempts ?? 0) + 1;
+    await user.save();
     throw new AppError(400, 'Invalid OTP. Please try again.');
   }
 
@@ -118,6 +134,7 @@ export async function verifyOtp(req: Request, res: Response) {
   user.otpHash = undefined;
   user.otpExpiresAt = undefined;
   user.otpResendAfter = undefined;
+  user.otpAttempts = 0;
   await user.save();
 
   setSession(res, user);
@@ -138,7 +155,7 @@ export async function resendOtp(req: Request, res: Response) {
   const otp = await issueOtpForUser(user);
   res.json({
     message: 'OTP sent successfully',
-    maskedTarget: maskContact(user.email, user.phone),
+    maskedTarget: maskContact(user.email),
     resendInSeconds: 30,
     ...(env.NODE_ENV !== 'production' ? { devOtp: otp } : {}),
   });
@@ -155,7 +172,7 @@ export async function login(req: Request, res: Response) {
     return res.status(200).json({
       requiresOtp: true,
       email: user.email,
-      maskedTarget: maskContact(user.email, user.phone),
+      maskedTarget: maskContact(user.email),
       resendInSeconds: 30,
       ...(env.NODE_ENV !== 'production' ? { devOtp: otp } : {}),
     });
