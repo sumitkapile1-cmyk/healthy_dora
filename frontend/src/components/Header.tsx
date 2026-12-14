@@ -9,7 +9,7 @@ import { CartIcon, CloseIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon } from '
 function Badge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
-    <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-forest shadow">
+    <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-deep shadow">
       {count}
     </span>
   );
@@ -77,122 +77,137 @@ export default function Header({ onMenu }: { onMenu: () => void }) {
     }
   }
 
+  const navCls = ({ isActive }: { isActive: boolean }) =>
+    `relative py-1 text-xs font-medium tracking-wide transition-colors ${
+      isActive ? 'text-gold after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:rounded-full after:bg-gold' : 'text-cream/85 hover:text-gold'
+    }`;
+
   return (
-    <header className="sticky top-0 z-40 rounded-b-3xl bg-forest/95 text-cream shadow-lg backdrop-blur-md md:rounded-none">
-      <div className="mx-auto max-w-6xl px-4 py-3">
+    <header className="w-full border-b border-gold/20 bg-forest/95 text-cream shadow-lg backdrop-blur-md">
+      <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-8">
+        {/* Left: Mobile hamburger + clean transparent logo */}
         <div className="flex items-center gap-3">
-          <button aria-label="Open menu" onClick={onMenu} className="md:hidden">
+          <button
+            type="button"
+            aria-label="Open menu"
+            onClick={onMenu}
+            className="rounded-lg p-1.5 text-cream transition hover:bg-white/10 hover:text-gold md:hidden"
+          >
             <MenuIcon className="h-6 w-6" />
           </button>
 
-          <Link to="/" className="flex items-center gap-2.5 leading-none" aria-label="Healthy DORA home">
+          <Link to="/" className="flex items-center transition hover:opacity-90" aria-label="Healthy DORA home">
             <img
-              src="/images/logo/dora-logo.svg"
+              src="/images/logo/dora-logo-light.svg"
               alt="Healthy DORA"
-              className="h-10 w-auto rounded-lg border border-gold/35 object-contain shadow-sm"
+              className="h-11 w-auto object-contain sm:h-12"
             />
           </Link>
+        </div>
 
-          <nav className="ml-6 hidden items-center gap-6 text-xs font-medium tracking-wide lg:flex" aria-label="Top navigation">
-            <NavLink to="/" end className={({ isActive }) => (isActive ? 'text-gold' : 'text-cream/85 hover:text-gold transition-colors')}>
-              Home
-            </NavLink>
-            <NavLink to="/categories" className={({ isActive }) => (isActive ? 'text-gold' : 'text-cream/85 hover:text-gold transition-colors')}>
-              Categories
-            </NavLink>
-            <NavLink to="/process" className={({ isActive }) => (isActive ? 'text-gold' : 'text-cream/85 hover:text-gold transition-colors')}>
-              Our Process
-            </NavLink>
-            <NavLink to="/bulk-orders" className={({ isActive }) => (isActive ? 'text-gold' : 'text-cream/85 hover:text-gold transition-colors')}>
-              Bulk Orders
-            </NavLink>
-          </nav>
+        {/* Center: Desktop navigation */}
+        <nav className="hidden items-center gap-7 lg:flex" aria-label="Primary navigation">
+          <NavLink to="/" end className={navCls}>
+            Home
+          </NavLink>
+          <NavLink to="/categories" className={navCls}>
+            Categories
+          </NavLink>
+          <NavLink to="/shop" className={navCls}>
+            Shop
+          </NavLink>
+          <NavLink to="/process" className={navCls}>
+            Our Process
+          </NavLink>
+          <NavLink to="/bulk-orders" className={navCls}>
+            Bulk Orders
+          </NavLink>
+        </nav>
 
-          <div className="ml-auto flex items-center gap-3 sm:gap-4" ref={searchBoxRef}>
-            {/* Expandable compact search */}
-            <div className="relative flex items-center">
-              {searchOpen ? (
-                <form
-                  onSubmit={onSearch}
-                  role="search"
-                  className="flex items-center rounded-full border border-gold/40 bg-cream px-3 py-1.5 shadow-lg transition-all duration-300 w-52 sm:w-72"
-                >
-                  <SearchIcon className="h-4 w-4 shrink-0 text-forest/65" />
-                  <input
-                    ref={searchInputRef}
-                    id="site-search"
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    placeholder="Search mango, kiwi, powder..."
-                    className="ml-2 w-full bg-transparent text-xs sm:text-sm text-ink outline-none placeholder:text-ink/50"
-                  />
-                  {q && (
-                    <button type="button" onClick={() => setQ('')} aria-label="Clear search" className="mr-1 text-xs text-ink/50 hover:text-ink">
-                      Clear
-                    </button>
-                  )}
-                  <button type="button" onClick={() => setSearchOpen(false)} aria-label="Close search" className="text-forest/70 hover:text-forest">
-                    <CloseIcon className="h-4 w-4" />
+        {/* Right: Expandable search + Account + Wishlist + Cart */}
+        <div className="flex items-center gap-3 sm:gap-5" ref={searchBoxRef}>
+          <div className="relative flex items-center">
+            {searchOpen ? (
+              <form
+                onSubmit={onSearch}
+                role="search"
+                className="flex w-48 items-center rounded-full border border-gold/50 bg-cream px-3 py-1.5 shadow-lg transition-all duration-300 sm:w-72"
+              >
+                <SearchIcon className="h-4 w-4 shrink-0 text-forest/70" />
+                <input
+                  ref={searchInputRef}
+                  id="site-search"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Search mango, kiwi, powder..."
+                  className="ml-2 w-full bg-transparent text-xs text-ink outline-none placeholder:text-ink/50 sm:text-sm"
+                />
+                {q && (
+                  <button type="button" onClick={() => setQ('')} aria-label="Clear search" className="mr-1.5 text-[11px] font-medium text-ink/55 hover:text-ink">
+                    Clear
                   </button>
-                </form>
-              ) : (
+                )}
+                <button type="button" onClick={() => setSearchOpen(false)} aria-label="Close search" className="text-forest/75 hover:text-forest">
+                  <CloseIcon className="h-4 w-4" />
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Open search"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-gold/25 bg-white/5 text-cream transition hover:border-gold hover:text-gold"
+              >
+                <SearchIcon className="h-4 w-4" />
+              </button>
+            )}
+
+            {searchOpen && suggestions.length > 0 && (
+              <div className="absolute right-0 top-12 z-50 w-72 overflow-hidden rounded-2xl border border-gold/30 bg-white text-ink shadow-2xl sm:w-80">
+                {suggestions.map((s) => (
+                  <Link
+                    key={s._id}
+                    to={`/product/${s.slug}`}
+                    onClick={() => setSearchOpen(false)}
+                    className="flex items-center gap-3 px-3.5 py-2.5 text-xs transition-colors hover:bg-cream"
+                  >
+                    <img src={s.mainImage} alt={s.name} className="h-9 w-9 rounded-lg bg-cream/60 object-contain p-0.5" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-forest">{s.name}</p>
+                      {s.packSize && <p className="text-[10px] text-ink/60">{s.packSize}</p>}
+                    </div>
+                  </Link>
+                ))}
                 <button
                   type="button"
-                  onClick={() => setSearchOpen(true)}
-                  aria-label="Open search"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-gold/25 bg-white/5 text-cream transition hover:border-gold hover:text-gold"
+                  onClick={() => {
+                    setSearchOpen(false);
+                    navigate(`/search?q=${encodeURIComponent(q.trim())}`);
+                  }}
+                  className="w-full border-t border-gold/20 bg-cream/60 px-3.5 py-2 text-center text-xs font-semibold text-forest hover:bg-cream"
                 >
-                  <SearchIcon className="h-4 w-4" />
+                  See all results for &ldquo;{q.trim()}&rdquo;
                 </button>
-              )}
-
-              {searchOpen && suggestions.length > 0 && (
-                <div className="absolute right-0 top-11 z-50 w-72 sm:w-80 overflow-hidden rounded-2xl border border-gold/30 bg-white text-ink shadow-2xl">
-                  {suggestions.map((s) => (
-                    <Link
-                      key={s._id}
-                      to={`/product/${s.slug}`}
-                      onClick={() => setSearchOpen(false)}
-                      className="flex items-center gap-3 px-3.5 py-2.5 text-xs hover:bg-cream transition-colors"
-                    >
-                      <img src={s.mainImage} alt={s.name} className="h-9 w-9 rounded-lg object-contain bg-cream/60 p-0.5" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-forest">{s.name}</p>
-                        {s.packSize && <p className="text-[10px] text-ink/60">{s.packSize}</p>}
-                      </div>
-                    </Link>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchOpen(false);
-                      navigate(`/search?q=${encodeURIComponent(q.trim())}`);
-                    }}
-                    className="w-full border-t border-gold/20 bg-cream/50 px-3.5 py-2 text-center text-xs font-semibold text-forest hover:bg-cream"
-                  >
-                    See all results for "{q.trim()}"
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <Link
-              to={user ? '/account' : '/login'}
-              aria-label={user ? 'My account' : 'Sign in'}
-              className="hidden items-center gap-1.5 text-xs font-medium text-cream/90 hover:text-gold md:flex"
-            >
-              <UserIcon className="h-5 w-5" />
-              <span>{user ? user.name.split(' ')[0] : 'Account'}</span>
-            </Link>
-            <Link to="/wishlist" aria-label="Wishlist" className="relative transition hover:text-gold">
-              <HeartIcon className="h-6 w-6" />
-              <Badge count={wishlistCount} />
-            </Link>
-            <Link to="/cart" aria-label="Cart" className="relative transition hover:text-gold">
-              <CartIcon className="h-6 w-6" />
-              <Badge count={cartCount} />
-            </Link>
+              </div>
+            )}
           </div>
+
+          <Link
+            to={user ? '/account' : '/login'}
+            aria-label={user ? 'My account' : 'Sign in'}
+            className="hidden items-center gap-1.5 text-xs font-medium text-cream/90 transition hover:text-gold md:flex"
+          >
+            <UserIcon className="h-5 w-5" />
+            <span>{user ? user.name.split(' ')[0] : 'Account'}</span>
+          </Link>
+          <Link to="/wishlist" aria-label="Wishlist" className="relative transition hover:text-gold">
+            <HeartIcon className="h-5 w-5 sm:h-6 sm:w-6" />
+            <Badge count={wishlistCount} />
+          </Link>
+          <Link to="/cart" aria-label="Cart" className="relative transition hover:text-gold">
+            <CartIcon className="h-5 w-5 sm:h-6 sm:w-6" />
+            <Badge count={cartCount} />
+          </Link>
         </div>
       </div>
     </header>

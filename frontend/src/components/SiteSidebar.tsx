@@ -46,16 +46,15 @@ export default function SiteSidebar({ mobileOpen, onMobileClose }: Props) {
   const [open, setOpen] = useState(initialOpen); // desktop वर उघडी आहे का
   const asideRef = useRef<HTMLElement>(null);
 
-  // Sidebar ची सुरुवात announcement bar च्या खालून (header च्या level ला).
-  // Scroll केल्यावर bar गेला की sidebar आपोआप वर सरकतो.
+  // Sidebar starts strictly BELOW the full-width topbar (.site-topbar)
   useEffect(() => {
     const aside = asideRef.current;
-    const bar = document.querySelector('.site-main')?.firstElementChild as HTMLElement | null;
+    const topbar = document.querySelector('.site-topbar') as HTMLElement | null;
     if (!aside) return;
 
     let raf = 0;
     const update = () => {
-      const top = bar ? Math.max(0, Math.round(bar.getBoundingClientRect().bottom)) : 0;
+      const top = topbar ? Math.max(0, Math.round(topbar.getBoundingClientRect().bottom)) : 0;
       aside.style.setProperty('--ss-top', `${top}px`);
     };
     const schedule = () => {
@@ -66,8 +65,8 @@ export default function SiteSidebar({ mobileOpen, onMobileClose }: Props) {
     update();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
-    const ro = bar && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
-    if (bar && ro) ro.observe(bar);
+    const ro = topbar && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    if (topbar && ro) ro.observe(topbar);
 
     return () => {
       cancelAnimationFrame(raf);

@@ -46,7 +46,7 @@ export default function AdminLayout() {
     <div className={`admin-page${dark ? ' dark' : ''}`}>
       <aside className={`sidebar${open ? ' open' : ''}`}>
         <div className="profile">
-          <img src="/images/logo/dora-logo.svg" alt="Healthy DORA" className="h-9 w-auto rounded-lg object-contain" />
+          <img src="/images/logo/dora-logo-light.svg" alt="Healthy DORA" className="h-9 w-auto object-contain" />
           <button
             type="button"
             className="collapse-btn"

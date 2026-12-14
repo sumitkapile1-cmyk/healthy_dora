@@ -7,17 +7,20 @@ import Header from './Header';
 import SiteSidebar from './SiteSidebar';
 
 export default function Layout() {
-  const [menuOpen, setMenuOpen] = useState(false); // मोबाइल वरील sidebar drawer
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div className="min-h-screen">
-      <SiteSidebar mobileOpen={menuOpen} onMobileClose={() => setMenuOpen(false)} />
-
-      {/* site-main: desktop वर sidebar साठी डावीकडे जागा सोडतो */}
-      <div className="site-main">
+    <div className="min-h-screen bg-cream">
+      {/* Full-viewport-width top bar above sidebar */}
+      <div className="site-topbar sticky top-0 z-50 w-full">
         <AnnouncementBar />
         <Header onMenu={() => setMenuOpen(true)} />
-        {/* pb-32: खालचा बार मजकुरावर येऊ नये म्हणून मोबाइलवर जागा सोडतो */}
+      </div>
+
+      <SiteSidebar mobileOpen={menuOpen} onMobileClose={() => setMenuOpen(false)} />
+
+      {/* Main content area offset cleanly on desktop */}
+      <div className="site-main">
         <div className="pb-32 md:pb-0">
           <Outlet />
           <Footer />
