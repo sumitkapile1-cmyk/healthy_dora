@@ -33,11 +33,11 @@ export default function Category() {
             to={`/category/${c.slug}`}
             className="dora-card group overflow-hidden rounded-3xl border border-gold/30 bg-white shadow-sm"
           >
-            <div className="h-52 overflow-hidden bg-forest">
+            <div className="aspect-[16/10] overflow-hidden bg-[#f7f3e8]">
               <img
                 src={c.image || '/images/categories/powders-collection.jpg'}
                 alt={c.name}
-                className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105"
+                className="h-full w-full object-contain transition duration-500 group-hover:scale-105"
               />
             </div>
             <div className="p-6">
