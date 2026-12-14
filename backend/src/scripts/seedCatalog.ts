@@ -10,22 +10,27 @@ const categoriesData = [
   {
     name: 'Dehydrated Fruits',
     description: 'Slow-dehydrated whole fruit slices with zero added sugar, zero oil, and 100% natural crunch.',
-    image: '/images/categories/fruits-collection.jpg',
+    image: '/images/categories/dehydrated-fruits.jpg',
   },
   {
     name: 'Fruit Powders',
     description: 'Nutrient-dense cold-milled fruit powders for smoothies, baking, desserts, and infant nutrition.',
-    image: '/images/categories/powders-collection.jpg',
+    image: '/images/categories/fruit-powders.jpg',
+  },
+  {
+    name: 'Dehydrated Vegetables',
+    description: 'Farm-fresh dehydrated vegetable slices & crisps with zero added sugar and 100% natural goodness.',
+    image: '/images/categories/dehydrated-vegetables.jpg',
   },
   {
     name: 'Vegetable Powders',
     description: 'Farm-fresh kitchen essentials dehydrated and stone-milled for rich aroma and instant cooking.',
-    image: '/images/categories/powders-collection.jpg',
+    image: '/images/categories/vegetable-powders.jpg',
   },
   {
     name: 'Herbal & Superfood Powders',
     description: 'Single-origin botanical and superfood powders crafted to preserve vibrant natural chlorophyll and antioxidants.',
-    image: '/images/categories/powders-collection.jpg',
+    image: '/images/categories/vegetable-powders.jpg',
   },
 ];
 

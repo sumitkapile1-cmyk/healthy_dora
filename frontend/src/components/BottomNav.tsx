@@ -9,8 +9,8 @@ const tabs = [
   { to: '/', label: 'Home', Icon: HomeIcon },
   { to: '/search', label: 'Search', Icon: SearchIcon },
   { to: '/cart', label: 'Cart', Icon: CartIcon },
-  { to: '/shop', label: 'Shop', Icon: GridIcon },
-  { to: '/account', label: 'Profile', Icon: UserIcon },
+  { to: '/categories', label: 'Categories', Icon: GridIcon },
+  { to: '/account', label: 'Account', Icon: UserIcon },
 ];
 
 function indexForPath(path: string) {
@@ -97,6 +97,7 @@ export default function BottomNav() {
                 className={`bnav__tab${i === active ? ' is-active' : ''}`}
               >
                 <t.Icon />
+                <span className="bnav__label">{t.label}</span>
                 {i === 2 && badge}
               </Link>
             </li>

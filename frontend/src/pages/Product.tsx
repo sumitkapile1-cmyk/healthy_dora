@@ -24,11 +24,13 @@ export default function Product() {
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [showShowcase, setShowShowcase] = useState(true);
 
   useEffect(() => {
     if (!slug) return;
     setLoading(true);
     setQty(1);
+    setShowShowcase(true);
     api<{ product: FullProduct; related: ProductSummary[] }>(`/products/${slug}`)
       .then((res) => {
         setProduct(res.product);
@@ -37,6 +39,15 @@ export default function Product() {
       .catch(() => setProduct(null))
       .finally(() => setLoading(false));
   }, [slug]);
+
+  useEffect(() => {
+    if (!showShowcase) return;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setShowShowcase(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showShowcase]);
 
   if (loading) return <Loader />;
   if (!product) {
@@ -63,6 +74,49 @@ export default function Product() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
+      {showShowcase && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-forest/95 backdrop-blur-md p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${product.name} showcase`}
+        >
+          <button
+            type="button"
+            onClick={() => setShowShowcase(false)}
+            aria-label="Close product animation"
+            className="fixed right-4 top-4 z-50 flex h-9 w-9 items-center justify-center rounded-full border border-gold/40 bg-forest/80 text-cream transition hover:scale-110 hover:border-gold hover:bg-gold hover:text-forest"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+
+          <div className="relative flex max-w-md flex-col items-center text-center animate-[fadeIn_0.5s_ease-out]">
+            <div className="relative mb-6 flex h-72 w-72 sm:h-80 sm:w-80 items-center justify-center rounded-3xl border border-gold/30 bg-cream/95 p-6 shadow-[0_25px_70px_rgba(198,166,107,0.35)] transition-transform duration-700 hover:scale-105">
+              <img
+                src={product.mainImage}
+                alt={product.name}
+                className="h-full w-full object-contain drop-shadow-[0_18px_28px_rgba(23,61,48,0.28)] animate-[pulse_3.5s_ease-in-out_infinite]"
+              />
+            </div>
+            {product.category && (
+              <span className="mb-2 rounded-full border border-gold/40 bg-gold/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-gold">
+                {product.category.name}
+              </span>
+            )}
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-cream">{product.name}</h2>
+            <p className="mt-2 text-sm text-cream/80">{product.packSize} · {formatINR(price)}</p>
+            <button
+              type="button"
+              onClick={() => setShowShowcase(false)}
+              className="mt-6 rounded-full bg-gold px-7 py-2.5 text-sm font-semibold text-forest shadow-lg transition hover:bg-cream"
+            >
+              View Product Details
+            </button>
+          </div>
+        </div>
+      )}
       <nav className="mb-6 text-xs text-ink/65">
         <Link to="/" className="hover:text-forest">Home</Link> /{' '}
         <Link to="/shop" className="hover:text-forest">Shop</Link> /{' '}
