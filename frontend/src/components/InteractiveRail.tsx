@@ -9,22 +9,39 @@ type CategoryItem = { _id: string; name: string; slug: string };
 export default function InteractiveRail({
   products,
   categories,
+  searchQuery = '',
+  compact = false,
+  onSelectProduct,
 }: {
   products: ProductSummary[];
   categories: CategoryItem[];
+  searchQuery?: string;
+  compact?: boolean;
+  onSelectProduct?: () => void;
 }) {
   const { addItem } = useCart();
   const [activeCat, setActiveCat] = useState<string>('all');
   const [offset, setOffset] = useState(0);
   const [addedId, setAddedId] = useState<string | null>(null);
   const [radiusX, setRadiusX] = useState(520);
+  const [isMobile, setIsMobile] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const touchX = useRef<number | null>(null);
 
   const visible = useMemo(() => {
-    if (activeCat === 'all') return products;
-    return products.filter((p) => p.category?.slug === activeCat);
-  }, [products, activeCat]);
+    const q = searchQuery.trim().toLowerCase();
+    return products.filter((p) => {
+      if (activeCat !== 'all' && p.category?.slug !== activeCat) return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        (p.category?.name || '').toLowerCase().includes(q) ||
+        (p.ingredients || '').toLowerCase().includes(q) ||
+        (p.description || '').toLowerCase().includes(q) ||
+        (p.packSize || '').toLowerCase().includes(q)
+      );
+    });
+  }, [products, activeCat, searchQuery]);
 
   // Pad ring up to at least 7 slots so circular orbit stays full with no blank gaps
   const ring = useMemo(() => {
@@ -44,7 +61,9 @@ export default function InteractiveRail({
   useEffect(() => {
     const updateWidth = () => {
       const w = stageRef.current?.clientWidth ?? window.innerWidth;
-      setRadiusX(w < 640 ? 275 : w < 1024 ? 420 : 540);
+      const mobile = window.innerWidth < 640;
+      setIsMobile(mobile);
+      setRadiusX(mobile ? 215 : w < 1024 ? 420 : 540);
     };
     updateWidth();
     window.addEventListener('resize', updateWidth);
@@ -83,51 +102,60 @@ export default function InteractiveRail({
     setTimeout(() => setAddedId(null), 1300);
   }
 
-  if (ring.length === 0) return null;
+  if (visible.length === 0) {
+    return (
+      <div className="rounded-3xl border border-gold/30 bg-forest/95 p-8 text-center text-cream">
+        <p className="font-serif text-xl text-gold">No products found. Try another search.</p>
+      </div>
+    );
+  }
 
   const centerIdx = ((Math.round(offset) % ring.length) + ring.length) % ring.length;
   const activeProduct = ring[centerIdx];
+  const maxArc = isMobile ? 1.35 : 3.1;
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-12" aria-label="3D Product Showcase">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.26em] text-forest/70">
-            3D Orbital Product Showcase
-          </p>
-          <h2 className="mt-1 font-serif text-3xl font-semibold text-forest md:text-4xl">
-            Experience Pure Harvests
-          </h2>
-        </div>
+    <section className={compact ? 'w-full' : 'mx-auto max-w-6xl px-4 py-12'} aria-label="3D Product Showcase">
+      {!compact && (
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.26em] text-forest/70">
+              3D Orbital Product Showcase
+            </p>
+            <h2 className="mt-1 font-serif text-3xl font-semibold text-forest md:text-4xl">
+              Experience Pure Harvests
+            </h2>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveCat('all')}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
-              activeCat === 'all'
-                ? 'bg-forest text-gold shadow'
-                : 'border border-gold/40 bg-white text-forest hover:bg-gold/15'
-            }`}
-          >
-            All ({products.length})
-          </button>
-          {categories.map((c) => (
+          <div className="flex flex-wrap items-center gap-2">
             <button
-              key={c._id}
               type="button"
-              onClick={() => setActiveCat(c.slug)}
+              onClick={() => setActiveCat('all')}
               className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
-                activeCat === c.slug
+                activeCat === 'all'
                   ? 'bg-forest text-gold shadow'
                   : 'border border-gold/40 bg-white text-forest hover:bg-gold/15'
               }`}
             >
-              {c.name}
+              All ({products.length})
             </button>
-          ))}
+            {categories.map((c) => (
+              <button
+                key={c._id}
+                type="button"
+                onClick={() => setActiveCat(c.slug)}
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
+                  activeCat === c.slug
+                    ? 'bg-forest text-gold shadow'
+                    : 'border border-gold/40 bg-white text-forest hover:bg-gold/15'
+                }`}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <div ref={stageRef} className="orbit-stage">
         <div className="flex items-center justify-between px-6">
@@ -162,14 +190,14 @@ export default function InteractiveRail({
             while (d > ring.length / 2) d -= ring.length;
             while (d < -ring.length / 2) d += ring.length;
 
-            if (Math.abs(d) > 3.1) return null;
+            if (Math.abs(d) > maxArc) return null;
 
-            const theta = d * 0.44;
+            const theta = d * (isMobile ? 0.52 : 0.44);
             const x = Math.sin(theta) * radiusX;
-            const z = (Math.cos(theta) - 1) * 340;
-            const rotateY = -theta * 34;
-            const scale = Math.max(0.68, 1.07 - Math.abs(d) * 0.14);
-            const opacity = Math.max(0, Math.min(1, 1.35 - Math.abs(d) * 0.36));
+            const z = (Math.cos(theta) - 1) * (isMobile ? 220 : 340);
+            const rotateY = -theta * (isMobile ? 28 : 34);
+            const scale = Math.max(0.7, 1.07 - Math.abs(d) * (isMobile ? 0.22 : 0.14));
+            const opacity = Math.max(0, Math.min(1, (isMobile ? 1.15 : 1.35) - Math.abs(d) * (isMobile ? 0.55 : 0.36)));
             const zIndex = Math.round(100 - Math.abs(d) * 20);
             const isCenter = Math.abs(d) < 0.48;
             const price = effectiveUnitPrice(p);
@@ -185,13 +213,13 @@ export default function InteractiveRail({
                 }}
               >
                 <div className="orbit-card-inner">
-                  <Link to={`/product/${p.slug}`} className="block">
+                  <Link to={`/product/${p.slug}`} onClick={onSelectProduct} className="block">
                     <div className="orbit-img-wrap">
                       <img src={p.mainImage || '/images/hero-dora.jpg'} alt={p.name} loading="lazy" />
                     </div>
                   </Link>
 
-                  <div className="mt-3 text-left text-cream">
+                  <div className={`mt-3 text-left text-cream ${isMobile && !isCenter ? 'opacity-0' : ''}`}>
                     <div className="flex items-center justify-between gap-2 text-[10px] text-gold/90">
                       <span className="truncate uppercase tracking-wider">{p.category?.name}</span>
                       {p.packSize && <span className="shrink-0">{p.packSize}</span>}
@@ -239,6 +267,7 @@ export default function InteractiveRail({
             </div>
             <Link
               to={`/product/${activeProduct.slug}`}
+              onClick={onSelectProduct}
               className="btn-shimmer shrink-0 rounded-full border border-gold/60 bg-gold/15 px-5 py-2 text-xs font-semibold text-gold transition hover:bg-gold hover:text-deep"
             >
               View Product →
