@@ -12,6 +12,7 @@ const schema = z.object({
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
+  OWNER_ADMIN_EMAIL: z.string().trim().toLowerCase().default('sumitkapile1@gmail.com'),
 });
 
 const parsed = schema.safeParse(process.env);

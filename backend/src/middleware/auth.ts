@@ -21,6 +21,16 @@ export const requireAuth = asyncHandler(async (req: Request, _res: Response, nex
 });
 
 export const requireAdmin = (req: Request, _res: Response, next: NextFunction) => {
-  if (req.user?.role !== 'admin') return next(new AppError(403, 'Admin access required'));
+  const ownerEmail = env.OWNER_ADMIN_EMAIL.trim().toLowerCase();
+  const userEmail = (req.user?.email || '').trim().toLowerCase();
+  if (
+    !req.user ||
+    !req.user.isVerified ||
+    req.user.role !== 'admin' ||
+    !ownerEmail ||
+    userEmail !== ownerEmail
+  ) {
+    return next(new AppError(403, 'Owner admin access required'));
+  }
   next();
 };

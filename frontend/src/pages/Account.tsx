@@ -90,14 +90,6 @@ export default function Account() {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            {user.role === 'admin' && (
-              <Link
-                to="/admin"
-                className="btn-shimmer rounded-full bg-gold px-5 py-2.5 text-xs font-semibold text-deep shadow transition hover:bg-[#e5c879]"
-              >
-                Admin Dashboard →
-              </Link>
-            )}
             <button
               type="button"
               onClick={logout}
