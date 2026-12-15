@@ -41,7 +41,7 @@ type OrderRow = {
   user?: { name: string; email: string; phone?: string };
 };
 
-const statuses = ['pending', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'];
+const statuses = ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled', 'returned'];
 const paymentStatuses = ['pending', 'paid', 'failed', 'refunded'];
 
 export default function AdminOrders() {
@@ -63,6 +63,9 @@ export default function AdminOrders() {
 
   useEffect(() => {
     void load();
+    const onLive = () => void load();
+    window.addEventListener('dora-admin-live', onLive);
+    return () => window.removeEventListener('dora-admin-live', onLive);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter]);
 

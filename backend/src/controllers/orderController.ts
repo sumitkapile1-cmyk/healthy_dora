@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { Order } from '../models/Order';
 import { Product } from '../models/Product';
 import { createOrderForUser, resolveCartAndPricing } from '../services/orderService';
+import { pushAdminNotification } from '../services/notifyAdmin';
 import { AppError } from '../utils/AppError';
 import { createOrderSchema } from '../validators/schemas';
 
@@ -51,6 +52,14 @@ export async function cancelMyOrder(req: Request, res: Response) {
   for (const item of order.items) {
     await Product.updateOne({ _id: item.product }, { $inc: { stockQuantity: item.quantity } });
   }
+
+  await pushAdminNotification({
+    type: 'order_cancelled',
+    title: 'Order Cancelled',
+    message: `Order #${order.orderNumber} (₹${order.total}) was cancelled by customer.`,
+    refId: order.id,
+    link: '/admin/orders',
+  });
 
   res.json({ order });
 }

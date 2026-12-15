@@ -1,9 +1,13 @@
 import { Request, Response } from 'express';
+import { Address } from '../models/Address';
+import { AdminNotification } from '../models/AdminNotification';
+import { Category } from '../models/Category';
 import { Coupon } from '../models/Coupon';
 import { Enquiry } from '../models/Enquiry';
 import { Order } from '../models/Order';
 import { Product } from '../models/Product';
 import { User } from '../models/User';
+import { pushAdminNotification } from '../services/notifyAdmin';
 import { AppError } from '../utils/AppError';
 import { couponSchema } from '../validators/schemas';
 
@@ -11,6 +15,8 @@ export async function getDashboardStats(_req: Request, res: Response) {
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfYear = new Date(now.getFullYear(), 0, 1);
+  const fourteenDaysAgo = new Date(startOfToday.getTime() - 13 * 24 * 60 * 60 * 1000);
 
   const [
     totalProducts,
@@ -24,26 +30,32 @@ export async function getDashboardStats(_req: Request, res: Response) {
     totalEnquiries,
     newEnquiries,
     totalUsers,
+    activeCustomerIds,
     revenueAgg,
     todayAgg,
     monthAgg,
+    yearAgg,
     recentOrders,
     categorySales,
+    dailySales,
+    topProducts,
+    paymentBreakdown,
   ] = await Promise.all([
     Product.countDocuments(),
     Product.countDocuments({ status: 'published' }),
     Product.find({ stockQuantity: { $gt: 0, $lte: 10 }, status: { $ne: 'archived' } })
-      .select('name slug stockQuantity packSize')
+      .select('name slug stockQuantity packSize mainImage')
       .sort('stockQuantity')
-      .limit(10),
+      .limit(12),
     Product.countDocuments({ stockQuantity: { $lte: 0 }, status: { $ne: 'archived' } }),
     Order.countDocuments(),
-    Order.countDocuments({ status: { $in: ['pending', 'confirmed', 'packed', 'shipped'] } }),
+    Order.countDocuments({ status: { $in: ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'out_for_delivery'] } }),
     Order.countDocuments({ status: 'delivered' }),
-    Order.countDocuments({ status: 'cancelled' }),
+    Order.countDocuments({ status: { $in: ['cancelled', 'returned'] } }),
     Enquiry.countDocuments(),
     Enquiry.countDocuments({ status: 'new' }),
     User.countDocuments({ role: 'customer' }),
+    Order.distinct('user', { status: { $ne: 'cancelled' } }),
     Order.aggregate([
       { $match: { status: { $ne: 'cancelled' } } },
       { $group: { _id: null, totalRevenue: { $sum: '$total' } } },
@@ -54,6 +66,10 @@ export async function getDashboardStats(_req: Request, res: Response) {
     ]),
     Order.aggregate([
       { $match: { status: { $ne: 'cancelled' }, createdAt: { $gte: startOfMonth } } },
+      { $group: { _id: null, revenue: { $sum: '$total' } } },
+    ]),
+    Order.aggregate([
+      { $match: { status: { $ne: 'cancelled' }, createdAt: { $gte: startOfYear } } },
       { $group: { _id: null, revenue: { $sum: '$total' } } },
     ]),
     Order.find().populate('user', 'name email phone').sort('-createdAt').limit(8),
@@ -87,6 +103,40 @@ export async function getDashboardStats(_req: Request, res: Response) {
       },
       { $sort: { revenue: -1 } },
     ]),
+    Order.aggregate([
+      { $match: { status: { $ne: 'cancelled' }, createdAt: { $gte: fourteenDaysAgo } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+          revenue: { $sum: '$total' },
+          orders: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]),
+    Order.aggregate([
+      { $match: { status: { $ne: 'cancelled' } } },
+      { $unwind: '$items' },
+      {
+        $group: {
+          _id: '$items.name',
+          units: { $sum: '$items.quantity' },
+          revenue: { $sum: '$items.lineTotal' },
+        },
+      },
+      { $sort: { revenue: -1 } },
+      { $limit: 6 },
+    ]),
+    Order.aggregate([
+      { $match: { status: { $ne: 'cancelled' } } },
+      {
+        $group: {
+          _id: '$paymentMethod',
+          count: { $sum: 1 },
+          amount: { $sum: '$total' },
+        },
+      },
+    ]),
   ]);
 
   res.json({
@@ -102,15 +152,55 @@ export async function getDashboardStats(_req: Request, res: Response) {
       totalEnquiries,
       newEnquiries,
       totalUsers,
+      activeCustomers: activeCustomerIds.length,
       totalRevenue: revenueAgg[0]?.totalRevenue || 0,
       todayRevenue: todayAgg[0]?.revenue || 0,
       todayOrders: todayAgg[0]?.count || 0,
       monthlyRevenue: monthAgg[0]?.revenue || 0,
+      yearlyRevenue: yearAgg[0]?.revenue || 0,
     },
     lowStockProducts,
     categorySales,
+    dailySales,
+    topProducts,
+    paymentBreakdown,
     recentOrders,
   });
+}
+
+export async function getLiveFeed(req: Request, res: Response) {
+  const sinceParam = typeof req.query.since === 'string' ? req.query.since : undefined;
+  const sinceDate = sinceParam && !Number.isNaN(Date.parse(sinceParam)) ? new Date(sinceParam) : null;
+
+  const [notifications, unreadCount, pendingOrders, totalOrders, newNotifications] = await Promise.all([
+    AdminNotification.find().sort('-createdAt').limit(25),
+    AdminNotification.countDocuments({ isRead: false }),
+    Order.countDocuments({ status: { $in: ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'out_for_delivery'] } }),
+    Order.countDocuments(),
+    sinceDate
+      ? AdminNotification.find({ createdAt: { $gt: sinceDate } }).sort('-createdAt').limit(10)
+      : Promise.resolve([]),
+  ]);
+
+  res.json({
+    notifications,
+    unreadCount,
+    pendingOrders,
+    totalOrders,
+    newNotifications,
+    serverTime: new Date().toISOString(),
+  });
+}
+
+export async function markNotificationRead(req: Request, res: Response) {
+  const notif = await AdminNotification.findByIdAndUpdate(req.params.id, { isRead: true }, { new: true });
+  if (!notif) throw new AppError(404, 'Notification not found');
+  res.json({ notification: notif });
+}
+
+export async function markAllNotificationsRead(_req: Request, res: Response) {
+  await AdminNotification.updateMany({ isRead: false }, { isRead: true });
+  res.json({ ok: true });
 }
 
 export async function listOrders(req: Request, res: Response) {
@@ -190,6 +280,101 @@ export async function listCustomers(_req: Request, res: Response) {
   });
 
   res.json({ customers });
+}
+
+export async function getCustomerDetail(req: Request, res: Response) {
+  const user = await User.findOne({ _id: req.params.id, role: 'customer' }).select(
+    'name email phone isVerified createdAt'
+  );
+  if (!user) throw new AppError(404, 'Customer not found');
+
+  const [orders, addresses] = await Promise.all([
+    Order.find({ user: user._id }).sort('-createdAt').limit(50),
+    Address.find({ user: user._id }).sort('-isDefault -createdAt'),
+  ]);
+
+  const totalSpent = orders
+    .filter((o) => o.status !== 'cancelled')
+    .reduce((sum, o) => sum + o.total, 0);
+
+  res.json({
+    customer: {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone || '',
+      isVerified: user.isVerified,
+      createdAt: user.createdAt,
+      totalOrders: orders.length,
+      totalSpent,
+    },
+    orders,
+    addresses,
+  });
+}
+
+export async function updateCategory(req: Request, res: Response) {
+  const { name, description, image } = req.body as { name?: string; description?: string; image?: string };
+  const category = await Category.findById(req.params.id);
+  if (!category) throw new AppError(404, 'Category not found');
+  if (name !== undefined && name.trim()) category.name = name.trim();
+  if (description !== undefined) category.description = description;
+  if (image !== undefined) category.image = image;
+  await category.save();
+  res.json({ category });
+}
+
+export async function adjustProductStock(req: Request, res: Response) {
+  const { stockQuantity, delta } = req.body as { stockQuantity?: number; delta?: number };
+  const product = await Product.findById(req.params.id);
+  if (!product) throw new AppError(404, 'Product not found');
+
+  let updated;
+  if (typeof delta === 'number' && Number.isFinite(delta)) {
+    updated = await Product.findOneAndUpdate(
+      { _id: product._id, stockQuantity: { $gte: delta < 0 ? Math.abs(delta) : 0 } },
+      { $inc: { stockQuantity: Math.trunc(delta) } },
+      { new: true }
+    );
+    if (!updated) throw new AppError(400, 'Resulting stock cannot be negative');
+  } else if (typeof stockQuantity === 'number' && Number.isFinite(stockQuantity) && stockQuantity >= 0) {
+    updated = await Product.findByIdAndUpdate(
+      product._id,
+      { $set: { stockQuantity: Math.trunc(stockQuantity) } },
+      { new: true }
+    );
+  } else {
+    throw new AppError(400, 'Provide valid stockQuantity or delta');
+  }
+
+  if (updated && updated.stockQuantity === 0) {
+    await pushAdminNotification({
+      type: 'out_of_stock',
+      title: 'Out of Stock Alert',
+      message: `${updated.name} stock updated to 0.`,
+      refId: updated.id,
+      link: '/admin/inventory',
+    });
+  } else if (updated && updated.stockQuantity <= 10) {
+    await pushAdminNotification({
+      type: 'low_stock',
+      title: 'Low Stock Alert',
+      message: `${updated.name} has ${updated.stockQuantity} units remaining.`,
+      refId: updated.id,
+      link: '/admin/inventory',
+    });
+  }
+
+  res.json({ product: updated });
+}
+
+export async function listPayments(_req: Request, res: Response) {
+  const orders = await Order.find()
+    .select('orderNumber total paymentMethod paymentStatus razorpayOrderId razorpayPaymentId status createdAt shippingAddress.fullName user')
+    .populate('user', 'name email')
+    .sort('-createdAt')
+    .limit(200);
+  res.json({ payments: orders });
 }
 
 export async function listEnquiries(req: Request, res: Response) {

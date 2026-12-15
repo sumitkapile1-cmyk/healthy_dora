@@ -1,0 +1,392 @@
+import { FormEvent, useEffect, useState } from 'react';
+import { siteConfig } from '../config';
+import { api } from '../services/api';
+import { formatINR } from '../utils/helpers';
+
+type Cat = { _id: string; name: string; slug: string; description?: string; image?: string; productCount?: number };
+type Prod = { _id: string; name: string; packSize?: string; stockQuantity: number; status: string; mainImage?: string };
+type PayRow = {
+  _id: string;
+  orderNumber: string;
+  total: number;
+  paymentMethod: string;
+  paymentStatus: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  createdAt: string;
+  shippingAddress?: { fullName: string };
+  user?: { name: string; email: string };
+};
+type CouponRow = { _id: string; code: string; type: 'percent' | 'flat'; value: number; minOrder: number; active: boolean; usedCount?: number };
+
+export function AdminCategories() {
+  const [cats, setCats] = useState<Cat[]>([]);
+  const [editing, setEditing] = useState<Cat | null>(null);
+
+  async function load() {
+    const res = await api<{ categories: Cat[] }>('/categories');
+    setCats(res.categories || []);
+  }
+  useEffect(() => {
+    void load();
+  }, []);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    if (!editing) return;
+    await api(`/admin/categories/${editing._id}`, {
+      method: 'PUT',
+      body: { name: editing.name, description: editing.description, image: editing.image },
+    });
+    setEditing(null);
+    await load();
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div>
+        <span className="eyebrow">5 CORE CATEGORIES</span>
+        <h1 className="font-serif text-3xl font-semibold">Category Management</h1>
+      </div>
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {cats.map((c) => (
+          <div key={c._id} className="admin-card-3d overflow-hidden">
+            <img src={c.image} alt={c.name} className="aspect-[16/10] w-full bg-[#f6f2e7] object-contain" />
+            <div className="p-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-serif text-lg font-bold">{c.name}</h2>
+                <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-xs font-bold">{c.productCount ?? 0} items</span>
+              </div>
+              <p className="mt-1.5 text-xs opacity-70">{c.description}</p>
+              <button type="button" onClick={() => setEditing({ ...c })} className="mt-3 rounded-xl bg-[#08291d] px-4 py-1.5 text-xs font-semibold text-gold">
+                Edit Category
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {editing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" role="dialog" aria-modal="true">
+          <form onSubmit={save} className="w-full max-w-md space-y-3 rounded-2xl bg-white p-6 text-slate-900 shadow-2xl">
+            <h2 className="font-serif text-xl font-bold">Edit {editing.name}</h2>
+            <input required value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input value={editing.image || ''} onChange={(e) => setEditing({ ...editing, image: e.target.value })} placeholder="Image URL" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <textarea rows={3} value={editing.description || ''} onChange={(e) => setEditing({ ...editing, description: e.target.value })} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditing(null)} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold">Cancel</button>
+              <button type="submit" className="rounded-xl bg-[#08291d] px-4 py-2 text-xs font-semibold text-gold">Save</button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AdminInventory() {
+  const [items, setItems] = useState<Prod[]>([]);
+  const [filter, setFilter] = useState<'all' | 'low' | 'out'>('all');
+
+  async function load() {
+    const res = await api<{ items: Prod[] }>('/admin/products');
+    setItems(res.items || []);
+  }
+  useEffect(() => {
+    void load();
+    const onLive = () => void load();
+    window.addEventListener('dora-admin-live', onLive);
+    return () => window.removeEventListener('dora-admin-live', onLive);
+  }, []);
+
+  async function adjust(id: string, delta: number) {
+    await api(`/admin/products/${id}/stock`, { method: 'PUT', body: { delta } });
+    await load();
+  }
+
+  const shown = items.filter((p) => {
+    if (filter === 'low') return p.stockQuantity > 0 && p.stockQuantity <= 10;
+    if (filter === 'out') return p.stockQuantity <= 0;
+    return true;
+  });
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="eyebrow">ATOMIC STOCK CONTROL</span>
+          <h1 className="font-serif text-3xl font-semibold">Inventory Management</h1>
+        </div>
+        <div className="flex gap-2">
+          {(['all', 'low', 'out'] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold uppercase ${
+                filter === f ? 'bg-[#08291d] text-gold' : 'border border-gold/40 bg-white text-slate-800'
+              }`}
+            >
+              {f === 'all' ? `All (${items.length})` : f === 'low' ? 'Low Stock' : 'Out of Stock'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="admin-card-3d overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-black/5 text-xs uppercase opacity-70">
+            <tr>
+              <th className="p-3.5">Product</th>
+              <th className="p-3.5">Pack</th>
+              <th className="p-3.5">Stock Level</th>
+              <th className="p-3.5">Quick Adjust</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-black/10">
+            {shown.map((p) => (
+              <tr key={p._id} className="hover:bg-black/5">
+                <td className="flex items-center gap-3 p-3.5 font-semibold">
+                  <img src={p.mainImage} alt="" className="h-9 w-9 rounded bg-cream object-contain" />
+                  <span>{p.name}</span>
+                </td>
+                <td className="p-3.5 text-xs">{p.packSize}</td>
+                <td className="p-3.5">
+                  <span
+                    className={`rounded-full px-3 py-0.5 text-xs font-bold ${
+                      p.stockQuantity <= 0
+                        ? 'bg-rose-100 text-rose-800'
+                        : p.stockQuantity <= 10
+                        ? 'animate-pulse bg-amber-100 text-amber-800'
+                        : 'bg-emerald-100 text-emerald-800'
+                    }`}
+                  >
+                    {p.stockQuantity} units
+                  </span>
+                </td>
+                <td className="p-3.5">
+                  <div className="flex gap-1.5 text-xs">
+                    <button type="button" onClick={() => void adjust(p._id, -1)} className="rounded-lg border border-slate-300 px-2.5 py-1 font-bold hover:bg-slate-100">-1</button>
+                    <button type="button" onClick={() => void adjust(p._id, 5)} className="rounded-lg bg-emerald-800 px-2.5 py-1 font-bold text-white hover:bg-emerald-700">+5</button>
+                    <button type="button" onClick={() => void adjust(p._id, 20)} className="rounded-lg bg-[#08291d] px-2.5 py-1 font-bold text-gold">+20</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function AdminPayments() {
+  const [rows, setRows] = useState<PayRow[]>([]);
+  useEffect(() => {
+    api<{ payments: PayRow[] }>('/admin/payments').then((r) => setRows(r.payments || [])).catch(() => undefined);
+  }, []);
+  const paidTotal = rows.filter((r) => r.paymentStatus === 'paid').reduce((s, r) => s + r.total, 0);
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="eyebrow">RAZORPAY & COD LEDGER</span>
+          <h1 className="font-serif text-3xl font-semibold">Payments ({rows.length})</h1>
+        </div>
+        <div className="admin-card-3d px-5 py-3 text-right">
+          <p className="text-[11px] uppercase opacity-65">Collected Revenue</p>
+          <p className="font-serif text-2xl font-bold text-emerald-700 dark:text-gold">{formatINR(paidTotal)}</p>
+        </div>
+      </div>
+
+      <div className="admin-card-3d overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-black/5 text-xs uppercase opacity-70">
+            <tr>
+              <th className="p-3.5">Order #</th>
+              <th className="p-3.5">Customer</th>
+              <th className="p-3.5">Method</th>
+              <th className="p-3.5">Status</th>
+              <th className="p-3.5">Razorpay Ref</th>
+              <th className="p-3.5">Amount</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-black/10">
+            {rows.map((p) => (
+              <tr key={p._id}>
+                <td className="p-3.5 font-semibold">{p.orderNumber}</td>
+                <td className="p-3.5 text-xs">{p.shippingAddress?.fullName || p.user?.name || 'Customer'}</td>
+                <td className="p-3.5 text-xs font-bold uppercase">{p.paymentMethod}</td>
+                <td className="p-3.5"><span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold uppercase text-emerald-800">{p.paymentStatus}</span></td>
+                <td className="p-3.5 text-xs opacity-70">{p.razorpayPaymentId || p.razorpayOrderId || '—'}</td>
+                <td className="p-3.5 font-bold">{formatINR(p.total)}</td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr><td colSpan={6} className="p-6 text-center text-xs opacity-65">No transactions recorded yet.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function AdminCoupons() {
+  const [coupons, setCoupons] = useState<CouponRow[]>([]);
+  const [code, setCode] = useState('');
+  const [value, setValue] = useState('10');
+  const [minOrder, setMinOrder] = useState('499');
+
+  async function load() {
+    const r = await api<{ coupons: CouponRow[] }>('/admin/coupons');
+    setCoupons(r.coupons || []);
+  }
+  useEffect(() => {
+    void load();
+  }, []);
+
+  async function addCoupon(e: FormEvent) {
+    e.preventDefault();
+    await api('/admin/coupons', { method: 'POST', body: { code, type: 'percent', value: Number(value), minOrder: Number(minOrder) } });
+    setCode('');
+    await load();
+  }
+
+  async function toggle(id: string) {
+    await api(`/admin/coupons/${id}/toggle`, { method: 'PUT' });
+    await load();
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div>
+        <span className="eyebrow">PROMOTIONS</span>
+        <h1 className="font-serif text-3xl font-semibold">Coupons &amp; Discounts</h1>
+      </div>
+
+      <form onSubmit={addCoupon} className="admin-card-3d grid gap-3 p-5 text-slate-900 sm:grid-cols-4">
+        <input required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Code (e.g. DORA15)" className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        <input required type="number" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Percent %" className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        <input required type="number" value={minOrder} onChange={(e) => setMinOrder(e.target.value)} placeholder="Min Order ₹" className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        <button type="submit" className="rounded-xl bg-[#08291d] px-4 py-2 text-sm font-semibold text-gold">+ Create Coupon</button>
+      </form>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {coupons.map((c) => (
+          <div key={c._id} className="admin-card-3d flex items-center justify-between p-5">
+            <div>
+              <p className="font-serif text-xl font-bold text-emerald-800 dark:text-gold">{c.code}</p>
+              <p className="text-xs opacity-70">{c.type === 'percent' ? `${c.value}% OFF` : `${formatINR(c.value)} OFF`} · Min {formatINR(c.minOrder)}</p>
+            </div>
+            <button type="button" onClick={() => void toggle(c._id)} className={`rounded-full px-4 py-1.5 text-xs font-bold ${c.active ? 'bg-emerald-700 text-white' : 'bg-stone-300 text-slate-700'}`}>
+              {c.active ? 'Active' : 'Paused'}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function AdminAnalytics() {
+  const [data, setData] = useState<{ dailySales: { _id: string; revenue: number; orders: number }[]; categorySales: { _id: string; revenue: number; units: number }[]; paymentBreakdown: { _id: string; count: number; amount: number }[] } | null>(null);
+  useEffect(() => {
+    api<typeof data>('/admin/stats').then(setData).catch(() => undefined);
+  }, []);
+
+  function downloadCsv() {
+    if (!data) return;
+    const rows = [
+      ['Report Section', 'Label', 'Orders/Units', 'Revenue (INR)'],
+      ...data.dailySales.map((d) => ['Daily Sales', d._id, String(d.orders), String(d.revenue)]),
+      ...data.categorySales.map((c) => ['Category Sales', c._id, String(c.units), String(c.revenue)]),
+      ...data.paymentBreakdown.map((p) => ['Payment Method', p._id, String(p.count), String(p.amount)]),
+    ];
+    const csv = rows.map((r) => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `healthy-dora-analytics-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="eyebrow">BUSINESS INTELLIGENCE</span>
+          <h1 className="font-serif text-3xl font-semibold">Analytics &amp; Reports</h1>
+        </div>
+        <button type="button" onClick={downloadCsv} className="rounded-xl bg-[#08291d] px-4 py-2 text-xs font-semibold text-gold">
+          Download Full CSV Report
+        </button>
+      </div>
+      {data && (
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="admin-card-3d p-6">
+            <h2 className="font-serif text-xl font-semibold">Payment Method Analytics</h2>
+            <div className="mt-4 space-y-3 text-sm">
+              {data.paymentBreakdown.map((p) => (
+                <div key={p._id} className="flex items-center justify-between border-b border-black/10 pb-2">
+                  <span className="font-bold uppercase">{p._id}</span>
+                  <span>{p.count} orders · <strong>{formatINR(p.amount)}</strong></span>
+                </div>
+              ))}
+              {data.paymentBreakdown.length === 0 && <p className="text-xs opacity-65">No completed payments yet.</p>}
+            </div>
+          </div>
+          <div className="admin-card-3d p-6">
+            <h2 className="font-serif text-xl font-semibold">Category Performance</h2>
+            <div className="mt-4 space-y-3 text-sm">
+              {data.categorySales.map((c) => (
+                <div key={c._id} className="flex items-center justify-between border-b border-black/10 pb-2">
+                  <span className="font-semibold">{c._id}</span>
+                  <span>{c.units} units · <strong>{formatINR(c.revenue)}</strong></span>
+                </div>
+              ))}
+              {data.categorySales.length === 0 && <p className="text-xs opacity-65">No category sales recorded yet.</p>}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AdminWebsite() {
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div>
+        <span className="eyebrow">STOREFRONT CONFIGURATION</span>
+        <h1 className="font-serif text-3xl font-semibold">Website Management</h1>
+      </div>
+      <div className="admin-card-3d space-y-4 p-6 text-sm">
+        <p><strong>Brand:</strong> {siteConfig.brand} ({siteConfig.parent})</p>
+        <p><strong>Announcement Banner:</strong> {siteConfig.announcement}</p>
+        <p><strong>Active Hero Showcase:</strong> Continuous 3D Orbital Product Showcase + Transparent Healthy DORA Logo</p>
+        <p className="text-xs opacity-70">Social links &amp; storefront copy are configured in <code>frontend/src/config.ts</code>; categories &amp; products update live from MongoDB Atlas.</p>
+      </div>
+    </div>
+  );
+}
+
+export function AdminSettings() {
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div>
+        <span className="eyebrow">SYSTEM &amp; SECURITY</span>
+        <h1 className="font-serif text-3xl font-semibold">Settings</h1>
+      </div>
+      <div className="admin-card-3d space-y-3 p-6 text-sm">
+        <p><strong>Database:</strong> MongoDB Atlas (<code>healthy_dora</code>)</p>
+        <p><strong>Authentication:</strong> HttpOnly JWT Session + Email OTP Verification (Resend)</p>
+        <p><strong>Admin Protection:</strong> Server-side <code>requireAuth + requireAdmin</code> enforced on every <code>/api/admin/*</code> route</p>
+        <p><strong>Payment Gateway:</strong> Cash on Delivery (Active) · Razorpay (configure <code>RAZORPAY_KEY_ID</code> &amp; <code>RAZORPAY_KEY_SECRET</code> in Vercel when ready)</p>
+      </div>
+    </div>
+  );
+}

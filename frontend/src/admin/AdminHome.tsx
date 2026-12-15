@@ -16,15 +16,18 @@ type Stats = {
   totalEnquiries: number;
   newEnquiries: number;
   totalUsers: number;
+  activeCustomers: number;
   totalRevenue: number;
   todayRevenue: number;
   todayOrders: number;
   monthlyRevenue: number;
+  yearlyRevenue: number;
 };
 
-type LowStockProduct = { _id: string; name: string; slug: string; stockQuantity: number; packSize: string };
+type DailySale = { _id: string; revenue: number; orders: number };
 type CategorySale = { _id: string; revenue: number; units: number };
-
+type TopProduct = { _id: string; units: number; revenue: number };
+type LowStockProduct = { _id: string; name: string; stockQuantity: number; packSize: string };
 type RecentOrder = {
   _id: string;
   orderNumber: string;
@@ -36,97 +39,181 @@ type RecentOrder = {
   user?: { name: string; email: string };
 };
 
+function useCountUp(target: number, duration = 650) {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || target === 0) {
+      setVal(target);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      setVal(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration]);
+  return val;
+}
+
+function StatCard3D({
+  label,
+  value,
+  isCurrency = false,
+  sub,
+  accent = 'emerald',
+}: {
+  label: string;
+  value: number;
+  isCurrency?: boolean;
+  sub: string;
+  accent?: 'emerald' | 'gold' | 'amber' | 'rose';
+}) {
+  const count = useCountUp(value);
+  const accentMap = {
+    emerald: 'text-emerald-800 dark:text-emerald-300',
+    gold: 'text-[#8c6b1f] dark:text-[#d9b65b]',
+    amber: 'text-amber-700 dark:text-amber-300',
+    rose: 'text-rose-700 dark:text-rose-300',
+  };
+  return (
+    <div className="admin-card-3d p-5">
+      <p className="text-[11px] font-bold uppercase tracking-wider opacity-65">{label}</p>
+      <p className={`mt-2 font-serif text-3xl font-bold ${accentMap[accent]}`}>
+        {isCurrency ? formatINR(count) : count}
+      </p>
+      <p className="mt-1.5 text-xs opacity-70">{sub}</p>
+    </div>
+  );
+}
+
 export default function AdminHome() {
   const { user } = useAuth();
   const [stats, setStats] = useState<Stats | null>(null);
-  const [lowStock, setLowStock] = useState<LowStockProduct[]>([]);
+  const [daily, setDaily] = useState<DailySale[]>([]);
   const [catSales, setCatSales] = useState<CategorySale[]>([]);
+  const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
+  const [lowStock, setLowStock] = useState<LowStockProduct[]>([]);
   const [recent, setRecent] = useState<RecentOrder[]>([]);
 
-  useEffect(() => {
-    api<{
+  async function load() {
+    const r = await api<{
       stats: Stats;
-      lowStockProducts: LowStockProduct[];
+      dailySales: DailySale[];
       categorySales: CategorySale[];
+      topProducts: TopProduct[];
+      lowStockProducts: LowStockProduct[];
       recentOrders: RecentOrder[];
-    }>('/admin/stats')
-      .then((r) => {
-        setStats(r.stats);
-        setLowStock(r.lowStockProducts || []);
-        setCatSales(r.categorySales || []);
-        setRecent(r.recentOrders || []);
-      })
-      .catch(() => undefined);
+    }>('/admin/stats');
+    setStats(r.stats);
+    setDaily(r.dailySales || []);
+    setCatSales(r.categorySales || []);
+    setTopProducts(r.topProducts || []);
+    setLowStock(r.lowStockProducts || []);
+    setRecent(r.recentOrders || []);
+  }
+
+  useEffect(() => {
+    void load().catch(() => undefined);
+    const onLive = () => void load().catch(() => undefined);
+    window.addEventListener('dora-admin-live', onLive);
+    return () => window.removeEventListener('dora-admin-live', onLive);
   }, []);
 
-  const maxCatRev = Math.max(1, ...catSales.map((c) => c.revenue));
+  const maxDaily = Math.max(1, ...daily.map((d) => d.revenue));
+  const maxCat = Math.max(1, ...catSales.map((c) => c.revenue));
+
+  const svgPoints = daily
+    .map((d, idx) => {
+      const x = daily.length <= 1 ? 150 : (idx / (daily.length - 1)) * 300;
+      const y = 90 - (d.revenue / maxDaily) * 75;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
+    <div className="mx-auto max-w-7xl space-y-7">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="eyebrow">HEALTHY DORA OWNER DASHBOARD</span>
+          <span className="eyebrow">3D ENTERPRISE COMMAND CENTER</span>
           <h1 className="mt-1 font-serif text-3xl font-semibold">Welcome, {user?.name}</h1>
-          <p className="mt-1 text-sm opacity-75">Live overview of revenue, orders, inventory alerts, and customers.</p>
+          <p className="mt-1 text-sm opacity-75">Real-time Healthy DORA sales, live orders, customers, and inventory intelligence.</p>
         </div>
-        <div className="flex gap-2">
-          <Link to="/admin/products" className="rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800">
-            + Manage Products
+        <div className="flex flex-wrap gap-2">
+          <Link to="/admin/products" className="rounded-xl bg-[#08291d] px-4 py-2 text-xs font-semibold text-gold shadow hover:bg-[#061b13]">
+            + Add Product
           </Link>
-          <Link to="/admin/orders" className="rounded-xl border border-emerald-900/30 bg-white/80 px-4 py-2 text-xs font-semibold text-emerald-950 hover:bg-white">
-            View Orders
+          <Link to="/admin/orders" className="rounded-xl border border-gold/40 bg-white/80 px-4 py-2 text-xs font-semibold text-slate-900 hover:bg-white">
+            Live Orders
+          </Link>
+          <Link to="/admin/analytics" className="rounded-xl border border-gold/40 bg-white/80 px-4 py-2 text-xs font-semibold text-slate-900 hover:bg-white">
+            Full Reports
           </Link>
         </div>
       </div>
 
       {stats && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-black/10 bg-white/85 p-5 text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Revenue</p>
-            <p className="mt-2 font-serif text-3xl font-bold text-emerald-900">{formatINR(stats.totalRevenue)}</p>
-            <p className="mt-1 text-xs text-slate-500">This month: {formatINR(stats.monthlyRevenue)}</p>
-          </div>
-          <div className="rounded-2xl border border-black/10 bg-white/85 p-5 text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Today&apos;s Sales</p>
-            <p className="mt-2 font-serif text-3xl font-bold text-emerald-800">{formatINR(stats.todayRevenue)}</p>
-            <p className="mt-1 text-xs text-slate-500">{stats.todayOrders} orders today</p>
-          </div>
-          <div className="rounded-2xl border border-black/10 bg-white/85 p-5 text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Orders</p>
-            <p className="mt-2 font-serif text-3xl font-bold">{stats.totalOrders}</p>
-            <p className="mt-1 text-xs text-amber-700">
-              {stats.pendingOrders} active · {stats.deliveredOrders} delivered · {stats.cancelledOrders} cancelled
-            </p>
-          </div>
-          <div className="rounded-2xl border border-black/10 bg-white/85 p-5 text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Customers &amp; Stock</p>
-            <p className="mt-2 font-serif text-3xl font-bold">{stats.totalUsers}</p>
-            <p className="mt-1 text-xs text-rose-700">
-              {stats.lowStockCount} low stock · {stats.outOfStockCount} out of stock
-            </p>
-          </div>
+          <StatCard3D label="Total Revenue" value={stats.totalRevenue} isCurrency sub={`Monthly: ${formatINR(stats.monthlyRevenue)} · Yearly: ${formatINR(stats.yearlyRevenue)}`} accent="emerald" />
+          <StatCard3D label="Today's Revenue" value={stats.todayRevenue} isCurrency sub={`${stats.todayOrders} orders placed today`} accent="gold" />
+          <StatCard3D label="Total & Pending Orders" value={stats.totalOrders} sub={`${stats.pendingOrders} pending · ${stats.deliveredOrders} completed`} accent="amber" />
+          <StatCard3D label="Customers & Stock Alerts" value={stats.totalUsers} sub={`${stats.activeCustomers} active buyers · ${stats.lowStockCount} low / ${stats.outOfStockCount} out`} accent="rose" />
         </div>
       )}
 
+      {/* Animated Charts Row */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-black/10 bg-white/85 p-6 text-slate-900 shadow-sm">
-          <h2 className="font-serif text-xl font-semibold">Category-Wise Sales</h2>
+        <div className="admin-card-3d p-6">
+          <div className="flex items-center justify-between">
+            <h2 className="font-serif text-xl font-semibold">14-Day Revenue Trend</h2>
+            <span className="text-xs opacity-65">{daily.length} active day(s)</span>
+          </div>
+          {daily.length === 0 ? (
+            <p className="mt-6 text-sm opacity-60">No non-cancelled orders in the last 14 days yet.</p>
+          ) : (
+            <div className="mt-4">
+              <svg viewBox="0 0 300 100" className="h-36 w-full overflow-visible">
+                <defs>
+                  <linearGradient id="doraLineGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#087a54" />
+                    <stop offset="100%" stopColor="#d9b65b" />
+                  </linearGradient>
+                </defs>
+                <polyline fill="none" stroke="url(#doraLineGrad)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={svgPoints} />
+                {daily.map((d, idx) => {
+                  const x = daily.length <= 1 ? 150 : (idx / (daily.length - 1)) * 300;
+                  const y = 90 - (d.revenue / maxDaily) * 75;
+                  return <circle key={d._id} cx={x} cy={y} r="4" fill="#d9b65b" stroke="#08291d" strokeWidth="1.5" />;
+                })}
+              </svg>
+              <div className="mt-2 flex justify-between text-[10px] opacity-60">
+                <span>{daily[0]?._id}</span>
+                <span>{daily[daily.length - 1]?._id}</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="admin-card-3d p-6">
+          <h2 className="font-serif text-xl font-semibold">Category-Wise Revenue</h2>
           {catSales.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-500">No sales recorded yet.</p>
+            <p className="mt-6 text-sm opacity-60">No category sales recorded yet.</p>
           ) : (
             <div className="mt-4 space-y-3">
               {catSales.map((c) => (
                 <div key={c._id}>
                   <div className="flex justify-between text-xs font-semibold">
                     <span>{c._id}</span>
-                    <span>
-                      {formatINR(c.revenue)} ({c.units} units)
-                    </span>
+                    <span>{formatINR(c.revenue)} · {c.units} units</span>
                   </div>
-                  <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100">
+                  <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-emerald-800 to-amber-500 transition-all duration-700"
-                      style={{ width: `${Math.max(8, Math.round((c.revenue / maxCatRev) * 100))}%` }}
+                      className="h-full rounded-full bg-gradient-to-r from-[#087a54] to-[#d9b65b] transition-all duration-700"
+                      style={{ width: `${Math.max(8, Math.round((c.revenue / maxCat) * 100))}%` }}
                     />
                   </div>
                 </div>
@@ -134,25 +221,47 @@ export default function AdminHome() {
             </div>
           )}
         </div>
+      </div>
 
-        <div className="rounded-2xl border border-black/10 bg-white/85 p-6 text-slate-900 shadow-sm">
+      {/* Top Products + Low Stock + Recent Orders */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="admin-card-3d p-6">
+          <h2 className="font-serif text-xl font-semibold">Best-Selling Products</h2>
+          {topProducts.length === 0 ? (
+            <p className="mt-4 text-xs opacity-60">No sales recorded yet.</p>
+          ) : (
+            <div className="mt-4 space-y-3 text-xs">
+              {topProducts.map((tp) => (
+                <div key={tp._id} className="flex items-center justify-between border-b border-black/10 pb-2">
+                  <div>
+                    <p className="font-semibold">{tp._id}</p>
+                    <p className="opacity-65">{tp.units} sold</p>
+                  </div>
+                  <span className="font-bold text-emerald-700 dark:text-gold">{formatINR(tp.revenue)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="admin-card-3d p-6">
           <div className="flex items-center justify-between">
-            <h2 className="font-serif text-xl font-semibold">Low Stock Alerts</h2>
-            <Link to="/admin/products" className="text-xs font-semibold text-emerald-800 hover:underline">
-              Manage Stock →
+            <h2 className="font-serif text-xl font-semibold">Low Stock Warnings</h2>
+            <Link to="/admin/inventory" className="text-xs font-semibold text-emerald-700 dark:text-gold hover:underline">
+              Inventory →
             </Link>
           </div>
           {lowStock.length === 0 ? (
-            <p className="mt-4 text-sm text-emerald-700">All active products have healthy stock levels.</p>
+            <p className="mt-4 text-xs text-emerald-700 dark:text-emerald-300">All products are well-stocked (&gt;10 units).</p>
           ) : (
-            <div className="mt-4 divide-y divide-slate-200 text-sm">
+            <div className="mt-4 space-y-2.5 text-xs">
               {lowStock.map((p) => (
-                <div key={p._id} className="flex items-center justify-between py-2.5">
+                <div key={p._id} className="flex items-center justify-between rounded-xl bg-amber-500/10 px-3 py-2">
                   <div>
                     <p className="font-semibold">{p.name}</p>
-                    <p className="text-xs text-slate-500">{p.packSize}</p>
+                    <p className="opacity-65">{p.packSize}</p>
                   </div>
-                  <span className="rounded-full bg-amber-100 px-3 py-0.5 text-xs font-bold text-amber-800">
+                  <span className="animate-pulse rounded-full bg-amber-500/25 px-2.5 py-0.5 font-bold text-amber-800 dark:text-amber-300">
                     {p.stockQuantity} left
                   </span>
                 </div>
@@ -160,35 +269,33 @@ export default function AdminHome() {
             </div>
           )}
         </div>
-      </div>
 
-      <div className="rounded-2xl border border-black/10 bg-white/85 p-6 text-slate-900 shadow-sm">
-        <div className="flex items-center justify-between">
-          <h2 className="font-serif text-xl font-semibold">Recent Orders</h2>
-          <Link to="/admin/orders" className="text-xs font-semibold text-emerald-800 hover:underline">
-            View All →
-          </Link>
-        </div>
-        {recent.length === 0 ? (
-          <p className="mt-4 text-sm text-slate-500">No orders yet.</p>
-        ) : (
-          <div className="mt-4 divide-y divide-slate-200 text-sm">
-            {recent.map((o) => (
-              <div key={o._id} className="flex items-center justify-between py-3">
-                <div>
-                  <p className="font-semibold">{o.orderNumber}</p>
-                  <p className="text-xs text-slate-500">
-                    {o.user?.name || 'Customer'} · {o.paymentMethod.toUpperCase()} ({o.paymentStatus})
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="font-bold">{formatINR(o.total)}</p>
-                  <span className="text-xs uppercase text-emerald-800">{o.status}</span>
-                </div>
-              </div>
-            ))}
+        <div className="admin-card-3d p-6">
+          <div className="flex items-center justify-between">
+            <h2 className="font-serif text-xl font-semibold">Live Recent Orders</h2>
+            <Link to="/admin/orders" className="text-xs font-semibold text-emerald-700 dark:text-gold hover:underline">
+              View All →
+            </Link>
           </div>
-        )}
+          {recent.length === 0 ? (
+            <p className="mt-4 text-xs opacity-60">No orders placed yet.</p>
+          ) : (
+            <div className="mt-4 space-y-2.5 text-xs">
+              {recent.slice(0, 6).map((o) => (
+                <div key={o._id} className="flex items-center justify-between border-b border-black/10 pb-2">
+                  <div>
+                    <p className="font-bold">{o.orderNumber}</p>
+                    <p className="opacity-65">{o.user?.name || 'Customer'} · {o.paymentMethod.toUpperCase()}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold">{formatINR(o.total)}</p>
+                    <span className="uppercase text-[10px] font-semibold text-emerald-700 dark:text-gold">{o.status}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

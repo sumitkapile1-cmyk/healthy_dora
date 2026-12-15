@@ -5,6 +5,7 @@ import { IOrderItem, IShippingSnapshot, Order, PaymentMethod } from '../models/O
 import { Product } from '../models/Product';
 import { User } from '../models/User';
 import { AppError } from '../utils/AppError';
+import { pushAdminNotification } from './notifyAdmin';
 import { computePricing, effectivePrice } from './pricing';
 
 interface OrderInput {
@@ -95,6 +96,23 @@ export async function createOrderForUser(input: OrderInput) {
         throw new AppError(409, `${item.name} went out of stock`);
       }
       decremented.push({ id: item.product, qty: item.quantity });
+      if (updated.stockQuantity === 0) {
+        await pushAdminNotification({
+          type: 'out_of_stock',
+          title: 'Out of Stock Alert',
+          message: `${updated.name} is now out of stock.`,
+          refId: updated.id,
+          link: '/admin/inventory',
+        });
+      } else if (updated.stockQuantity <= 10) {
+        await pushAdminNotification({
+          type: 'low_stock',
+          title: 'Low Stock Alert',
+          message: `${updated.name} has only ${updated.stockQuantity} left.`,
+          refId: updated.id,
+          link: '/admin/inventory',
+        });
+      }
     }
   } catch (err) {
     // Rollback any decremented stock
@@ -104,6 +122,7 @@ export async function createOrderForUser(input: OrderInput) {
     throw err;
   }
 
+  const initialStatus = input.paymentMethod === 'cod' ? 'confirmed' : 'pending';
   const order = await Order.create({
     orderNumber: generateOrderNumber(),
     user: user._id,
@@ -116,7 +135,8 @@ export async function createOrderForUser(input: OrderInput) {
     couponCode: pricing.couponCode,
     paymentMethod: input.paymentMethod,
     paymentStatus: 'pending',
-    status: input.paymentMethod === 'cod' ? 'confirmed' : 'pending',
+    status: initialStatus,
+    statusHistory: [{ status: initialStatus, at: new Date(), note: 'Order placed' }],
     notes: input.notes,
   });
 
@@ -126,6 +146,23 @@ export async function createOrderForUser(input: OrderInput) {
 
   user.cart = [];
   await user.save();
+
+  await pushAdminNotification({
+    type: 'new_order',
+    title: 'NEW ORDER RECEIVED!',
+    message: `#${order.orderNumber} · ${shippingSnapshot.fullName} · ${items.length} item(s) · ₹${order.total}`,
+    refId: order.id,
+    link: '/admin/orders',
+    meta: {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      customerName: shippingSnapshot.fullName,
+      itemCount: items.length,
+      total: order.total,
+      paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus,
+    },
+  });
 
   return order;
 }

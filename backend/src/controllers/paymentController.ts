@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { Order } from '../models/Order';
 import { createRazorpayOrder, isRazorpayConfigured, verifyRazorpaySignature } from '../services/payment';
+import { pushAdminNotification } from '../services/notifyAdmin';
 import { AppError } from '../utils/AppError';
 import { verifyPaymentSchema } from '../validators/schemas';
 
@@ -29,6 +30,13 @@ export async function verifyPayment(req: Request, res: Response) {
   if (!valid) {
     order.paymentStatus = 'failed';
     await order.save();
+    await pushAdminNotification({
+      type: 'payment_failed',
+      title: 'Payment Verification Failed',
+      message: `Order #${order.orderNumber} payment verification failed.`,
+      refId: order.id,
+      link: '/admin/payments',
+    });
     throw new AppError(400, 'Payment signature verification failed');
   }
 
@@ -37,6 +45,14 @@ export async function verifyPayment(req: Request, res: Response) {
   order.razorpayPaymentId = data.razorpayPaymentId;
   if (order.status === 'pending') order.status = 'confirmed';
   await order.save();
+
+  await pushAdminNotification({
+    type: 'payment_success',
+    title: 'Payment Received',
+    message: `₹${order.total} paid for Order #${order.orderNumber} via Razorpay.`,
+    refId: order.id,
+    link: '/admin/orders',
+  });
 
   res.json({ order });
 }

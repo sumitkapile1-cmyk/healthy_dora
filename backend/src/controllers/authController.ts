@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
 import { IUser, User } from '../models/User';
 import { sendOtpEmail } from '../services/email';
+import { pushAdminNotification } from '../services/notifyAdmin';
 import { AppError } from '../utils/AppError';
 import { loginSchema, registerSchema, resendOtpSchema, verifyOtpSchema } from '../validators/schemas';
 
@@ -136,6 +137,16 @@ export async function verifyOtp(req: Request, res: Response) {
   user.otpResendAfter = undefined;
   user.otpAttempts = 0;
   await user.save();
+
+  if (user.role === 'customer') {
+    await pushAdminNotification({
+      type: 'new_customer',
+      title: 'New Customer Verified',
+      message: `${user.name} (${user.email}) verified their account.`,
+      refId: user.id,
+      link: '/admin/customers',
+    });
+  }
 
   setSession(res, user);
   res.json({ user: publicUser(user) });
