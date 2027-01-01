@@ -21,6 +21,26 @@ type AddressItem = {
 
 type Pricing = { subtotal: number; discount: number; shippingFee: number; total: number; couponCode?: string };
 
+declare global {
+  interface Window {
+    Razorpay?: new (opts: Record<string, unknown>) => {
+      open: () => void;
+      on: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
+    };
+  }
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const s = document.createElement('script');
+    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.body.appendChild(s);
+  });
+}
+
 export default function Checkout() {
   const { user, loading: authLoading } = useAuth();
   const { items, refreshCart } = useCart();
@@ -45,6 +65,7 @@ export default function Checkout() {
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [pendingOrder, setPendingOrder] = useState<{ _id: string; orderNumber: string } | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -86,43 +107,114 @@ export default function Checkout() {
     );
   }
 
+  async function startRazorpayCheckout(order: { _id: string; orderNumber: string }) {
+    const gw = await api<{
+      mode: 'live' | 'demo';
+      keyId: string;
+      razorpayOrderId: string;
+      amountPaise: number;
+      currency: string;
+    }>('/payments/create-order', {
+      method: 'POST',
+      body: { orderId: order._id },
+    });
+
+    if (gw.mode === 'demo') {
+      await api('/payments/verify', {
+        method: 'POST',
+        body: {
+          orderId: order._id,
+          razorpayOrderId: gw.razorpayOrderId,
+          razorpayPaymentId: `pay_demo_${Date.now()}`,
+          razorpaySignature: 'demo_verified',
+        },
+      });
+      await refreshCart();
+      navigate(`/orders/${order._id}`, { replace: true });
+      return;
+    }
+
+    const loaded = await loadRazorpayScript();
+    if (!loaded || !window.Razorpay) {
+      throw new Error('Could not load Razorpay checkout. Please check your connection and retry.');
+    }
+
+    await new Promise<void>((resolve, reject) => {
+      const rzp = new window.Razorpay!({
+        key: gw.keyId,
+        amount: gw.amountPaise,
+        currency: gw.currency,
+        name: 'Healthy DORA',
+        description: `Order #${order.orderNumber}`,
+        order_id: gw.razorpayOrderId,
+        prefill: {
+          name: fullName || user?.name || '',
+          email: user?.email || '',
+          contact: phone || user?.phone || '',
+        },
+        theme: { color: '#5B0A22' },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            await api('/payments/verify', {
+              method: 'POST',
+              body: {
+                orderId: order._id,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              },
+            });
+            await refreshCart();
+            navigate(`/orders/${order._id}`, { replace: true });
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        },
+        modal: {
+          ondismiss: () => reject(new Error('Payment was cancelled. You can retry payment below.')),
+        },
+      });
+      rzp.on('payment.failed', (resp) => {
+        reject(new Error(resp?.error?.description || 'Payment failed. Please retry.'));
+      });
+      rzp.open();
+    });
+  }
+
   async function placeOrder(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError('');
     try {
-      const body: Record<string, unknown> = {
-        paymentMethod,
-        couponCode: appliedCoupon || undefined,
-        notes: notes.trim() || undefined,
-      };
-      if (!useNewAddr && selectedAddr) {
-        body.addressId = selectedAddr;
-      } else {
-        body.shippingAddress = { label: 'Home', fullName, phone, line1, line2, city, state, pincode };
+      let order = pendingOrder;
+      if (!order) {
+        const body: Record<string, unknown> = {
+          paymentMethod,
+          couponCode: appliedCoupon || undefined,
+          notes: notes.trim() || undefined,
+        };
+        if (!useNewAddr && selectedAddr) {
+          body.addressId = selectedAddr;
+        } else {
+          body.shippingAddress = { label: 'Home', fullName, phone, line1, line2, city, state, pincode };
+        }
+
+        const res = await api<{ order: { _id: string; orderNumber: string } }>('/orders', {
+          method: 'POST',
+          body,
+        });
+        order = res.order;
+        setPendingOrder(order);
       }
 
-      const { order } = await api<{ order: { _id: string; orderNumber: string } }>('/orders', {
-        method: 'POST',
-        body,
-      });
-
       if (paymentMethod === 'razorpay') {
-        const gw = await api<{ mode: string; razorpayOrderId: string }>('/payments/create-order', {
-          method: 'POST',
-          body: { orderId: order._id },
-        });
-        if (gw.mode === 'demo') {
-          await api('/payments/verify', {
-            method: 'POST',
-            body: {
-              orderId: order._id,
-              razorpayOrderId: gw.razorpayOrderId,
-              razorpayPaymentId: `pay_demo_${Date.now()}`,
-              razorpaySignature: 'demo_verified',
-            },
-          });
-        }
+        await startRazorpayCheckout(order);
+        return;
       }
 
       await refreshCart();
