@@ -13,6 +13,7 @@ import { sendOrderEmail } from '../services/email';
 import { pushAdminNotification } from '../services/notifyAdmin';
 import { createRazorpayRefund } from '../services/payment';
 import { AppError } from '../utils/AppError';
+import { slugify } from '../utils/slugify';
 import { couponSchema } from '../validators/schemas';
 
 async function logAdminAction(req: Request, action: string, targetType: string, targetId: string | undefined, summary: string) {
@@ -344,6 +345,23 @@ export async function getCustomerDetail(req: Request, res: Response) {
   });
 }
 
+export async function createCategory(req: Request, res: Response) {
+  const { name, description, image } = req.body as { name?: string; description?: string; image?: string };
+  const trimmed = (name || '').trim();
+  if (!trimmed) throw new AppError(400, 'Category name is required');
+  const slug = slugify(trimmed);
+  const exists = await Category.exists({ $or: [{ name: trimmed }, { slug }] });
+  if (exists) throw new AppError(409, 'Category with this name already exists');
+  const category = await Category.create({
+    name: trimmed,
+    slug,
+    description: (description || '').trim() || undefined,
+    image: (image || '').trim() || undefined,
+  });
+  await logAdminAction(req, 'category_created', 'Category', category.id, `Created category ${category.name}`);
+  res.status(201).json({ category });
+}
+
 export async function updateCategory(req: Request, res: Response) {
   const { name, description, image } = req.body as { name?: string; description?: string; image?: string };
   const category = await Category.findById(req.params.id);
@@ -354,6 +372,18 @@ export async function updateCategory(req: Request, res: Response) {
   await category.save();
   await logAdminAction(req, 'category_updated', 'Category', category.id, `Updated category ${category.name}`);
   res.json({ category });
+}
+
+export async function deleteCategory(req: Request, res: Response) {
+  const category = await Category.findById(req.params.id);
+  if (!category) throw new AppError(404, 'Category not found');
+  const count = await Product.countDocuments({ category: category._id });
+  if (count > 0) {
+    throw new AppError(400, `Cannot delete "${category.name}" because ${count} product(s) are assigned to it. Reassign or delete those products first.`);
+  }
+  await category.deleteOne();
+  await logAdminAction(req, 'category_deleted', 'Category', category.id, `Deleted category ${category.name}`);
+  res.json({ deleted: true, id: category.id });
 }
 
 export async function adjustProductStock(req: Request, res: Response) {

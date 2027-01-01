@@ -1,7 +1,32 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { siteConfig } from '../config';
+import { errorText } from '../context/Auth';
 import { api } from '../services/api';
 import { formatINR } from '../utils/helpers';
+
+function compressCategoryImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read image file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file'));
+      img.onload = () => {
+        const max = 900;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return resolve(String(reader.result));
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 type Cat = { _id: string; name: string; slug: string; description?: string; image?: string; productCount?: number };
 type Prod = { _id: string; name: string; packSize?: string; stockQuantity: number; status: string; mainImage?: string };
@@ -22,6 +47,10 @@ type CouponRow = { _id: string; code: string; type: 'percent' | 'flat'; value: n
 export function AdminCategories() {
   const [cats, setCats] = useState<Cat[]>([]);
   const [editing, setEditing] = useState<Cat | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Cat | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState({ name: '', description: '', image: '' });
 
   async function load() {
     const res = await api<{ categories: Cat[] }>('/categories');
@@ -31,36 +60,159 @@ export function AdminCategories() {
     void load();
   }, []);
 
+  async function addCategory(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    try {
+      await api('/admin/categories', {
+        method: 'POST',
+        body: { name: form.name, description: form.description, image: form.image },
+      });
+      setForm({ name: '', description: '', image: '' });
+      await load();
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!editing) return;
-    await api(`/admin/categories/${editing._id}`, {
-      method: 'PUT',
-      body: { name: editing.name, description: editing.description, image: editing.image },
-    });
-    setEditing(null);
-    await load();
+    setError('');
+    try {
+      await api(`/admin/categories/${editing._id}`, {
+        method: 'PUT',
+        body: { name: editing.name, description: editing.description, image: editing.image },
+      });
+      setEditing(null);
+      await load();
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }
+
+  async function removeCategory() {
+    if (!confirmDelete) return;
+    setError('');
+    try {
+      await api(`/admin/categories/${confirmDelete._id}`, { method: 'DELETE' });
+      setConfirmDelete(null);
+      await load();
+    } catch (err) {
+      setError(errorText(err));
+      setConfirmDelete(null);
+    }
   }
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
-        <span className="eyebrow">5 CORE CATEGORIES</span>
-        <h1 className="font-serif text-3xl font-semibold">Category Management</h1>
+        <span className="eyebrow">CATEGORIES</span>
+        <h1 className="font-serif text-3xl font-semibold">Category Management ({cats.length})</h1>
       </div>
+
+      {/* Add Category Form with Drag & Drop / Browse Image */}
+      <form onSubmit={addCategory} className="admin-card-3d grid gap-3 p-5 text-slate-900 sm:grid-cols-2">
+        <h2 className="font-serif text-lg font-bold text-[#3d0516] sm:col-span-2">+ Add New Category</h2>
+        <input
+          required
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          placeholder="Category Name"
+          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+        />
+        <input
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+          placeholder="Short description (optional)"
+          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+        />
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={async (e) => {
+            e.preventDefault();
+            setDragging(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file && file.type.startsWith('image/')) {
+              const dataUrl = await compressCategoryImage(file);
+              setForm((f) => ({ ...f, image: dataUrl }));
+            }
+          }}
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed p-3 transition sm:col-span-2 ${
+            dragging ? 'border-[#5b0a22] bg-[#f4c9c7]/30' : 'border-slate-300 bg-slate-50/70'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            {form.image ? (
+              <img src={form.image} alt="Category preview" className="h-12 w-20 rounded-xl border bg-white object-contain p-0.5" />
+            ) : (
+              <div className="grid h-12 w-20 place-items-center rounded-xl border bg-white text-[10px] text-slate-400">No Image</div>
+            )}
+            <div className="text-xs">
+              <p className="font-semibold text-slate-800">Drag &amp; drop category banner here</p>
+              <p className="text-slate-500">or click Browse Image</p>
+            </div>
+          </div>
+          <label className="cursor-pointer rounded-xl border border-[#5b0a22]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#5b0a22] hover:bg-[#fbf2f0]">
+            Browse Image
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  const dataUrl = await compressCategoryImage(file);
+                  setForm((f) => ({ ...f, image: dataUrl }));
+                }
+              }}
+            />
+          </label>
+        </div>
+        <div className="flex items-center justify-between gap-3 sm:col-span-2">
+          <p className="text-xs text-rose-700">{error}</p>
+          <button type="submit" className="rounded-xl bg-[#5b0a22] px-5 py-2 text-xs font-semibold text-white shadow hover:bg-[#3d0516]">
+            + Add Category
+          </button>
+        </div>
+      </form>
+
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {cats.map((c) => (
           <div key={c._id} className="admin-card-3d overflow-hidden">
-            <img src={c.image} alt={c.name} className="aspect-[16/10] w-full bg-[#f6f2e7] object-contain" />
+            <img
+              src={c.image || '/images/categories/dehydrated-fruits.jpg'}
+              alt={c.name}
+              className="aspect-[16/10] w-full bg-[#fbf2f0] object-contain"
+            />
             <div className="p-4">
-              <div className="flex items-center justify-between">
-                <h2 className="font-serif text-lg font-bold">{c.name}</h2>
-                <span className="rounded-full bg-gold/20 px-2.5 py-0.5 text-xs font-bold">{c.productCount ?? 0} items</span>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-serif text-lg font-bold text-[#3d0516]">{c.name}</h2>
+                <span className="shrink-0 rounded-full bg-[#f4c9c7]/60 px-2.5 py-0.5 text-xs font-bold text-[#5b0a22]">
+                  {c.productCount ?? 0} items
+                </span>
               </div>
               <p className="mt-1.5 text-xs opacity-70">{c.description}</p>
-              <button type="button" onClick={() => setEditing({ ...c })} className="mt-3 rounded-xl bg-[#08291d] px-4 py-1.5 text-xs font-semibold text-gold">
-                Edit Category
-              </button>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditing({ ...c })}
+                  className="rounded-xl bg-[#5b0a22] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#3d0516]"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(c)}
+                  className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                >
+                  Delete
+                </button>
+              </div>
             </div>
           </div>
         ))}
@@ -69,15 +221,83 @@ export function AdminCategories() {
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" role="dialog" aria-modal="true">
           <form onSubmit={save} className="w-full max-w-md space-y-3 rounded-2xl bg-white p-6 text-slate-900 shadow-2xl">
-            <h2 className="font-serif text-xl font-bold">Edit {editing.name}</h2>
-            <input required value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <input value={editing.image || ''} onChange={(e) => setEditing({ ...editing, image: e.target.value })} placeholder="Image URL" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <textarea rows={3} value={editing.description || ''} onChange={(e) => setEditing({ ...editing, description: e.target.value })} className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <h2 className="font-serif text-xl font-bold text-[#3d0516]">Edit {editing.name}</h2>
+            <input
+              required
+              value={editing.name}
+              onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+              placeholder="Category Name"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2.5">
+              {editing.image ? (
+                <img src={editing.image} alt="Preview" className="h-12 w-20 rounded-lg border bg-white object-contain p-0.5" />
+              ) : (
+                <div className="grid h-12 w-20 place-items-center rounded-lg border bg-white text-[10px] text-slate-400">No Image</div>
+              )}
+              <label className="cursor-pointer rounded-xl border border-[#5b0a22]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#5b0a22] hover:bg-[#fbf2f0]">
+                Browse Image
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      const dataUrl = await compressCategoryImage(file);
+                      setEditing((prev) => (prev ? { ...prev, image: dataUrl } : prev));
+                    }
+                  }}
+                />
+              </label>
+            </div>
+            <input
+              value={editing.image || ''}
+              onChange={(e) => setEditing({ ...editing, image: e.target.value })}
+              placeholder="or paste Image URL"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
+            <textarea
+              rows={3}
+              value={editing.description || ''}
+              onChange={(e) => setEditing({ ...editing, description: e.target.value })}
+              placeholder="Category description"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            />
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setEditing(null)} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold">Cancel</button>
-              <button type="submit" className="rounded-xl bg-[#08291d] px-4 py-2 text-xs font-semibold text-gold">Save</button>
+              <button type="button" onClick={() => setEditing(null)} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold">
+                Cancel
+              </button>
+              <button type="submit" className="rounded-xl bg-[#5b0a22] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3d0516]">
+                Save Changes
+              </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-slate-900 shadow-2xl">
+            <h2 className="font-serif text-xl font-bold text-[#3d0516]">Delete {confirmDelete.name}?</h2>
+            <p className="mt-2 text-xs text-slate-600">
+              {confirmDelete.productCount
+                ? `This category currently has ${confirmDelete.productCount} product(s). Reassign or delete those products first before removing it.`
+                : 'This will permanently remove the empty category from the store.'}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setConfirmDelete(null)} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold">
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void removeCategory()}
+                className="rounded-xl bg-rose-700 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-800"
+              >
+                Delete Category
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
