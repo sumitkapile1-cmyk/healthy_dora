@@ -4,15 +4,17 @@ export default {
   theme: {
     extend: {
       colors: {
-        forest: '#08291D',
-        deep: '#061B13',
-        cream: '#F6F2E7',
+        forest: '#09291F',
+        deep: '#0B3528',
+        botanical: '#123F30',
+        cream: '#F7F3E8',
         beige: '#E9DFC9',
-        gold: '#D9B65B',
+        gold: '#D6B45C',
+        champagne: '#E6CA82',
         ink: '#211F19',
       },
       fontFamily: {
-        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+        serif: ['"Cormorant Garamond"', '"Playfair Display"', 'Georgia', 'serif'],
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
     },

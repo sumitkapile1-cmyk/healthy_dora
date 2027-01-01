@@ -1,6 +1,11 @@
 import { Request, Response } from 'express';
 import { Order } from '../models/Order';
-import { createRazorpayOrder, isRazorpayConfigured, verifyRazorpaySignature } from '../services/payment';
+import {
+  createRazorpayOrder,
+  isRazorpayConfigured,
+  verifyRazorpaySignature,
+  verifyRazorpayWebhookSignature,
+} from '../services/payment';
 import { pushAdminNotification } from '../services/notifyAdmin';
 import { AppError } from '../utils/AppError';
 import { verifyPaymentSchema } from '../validators/schemas';
@@ -25,6 +30,9 @@ export async function verifyPayment(req: Request, res: Response) {
   const data = verifyPaymentSchema.parse(req.body);
   const order = await Order.findOne({ _id: data.orderId, user: req.user!.id });
   if (!order) throw new AppError(404, 'Order not found');
+  if (order.paymentStatus === 'paid') {
+    return res.json({ order });
+  }
 
   const valid = verifyRazorpaySignature(data.razorpayOrderId, data.razorpayPaymentId, data.razorpaySignature);
   if (!valid) {
@@ -55,4 +63,35 @@ export async function verifyPayment(req: Request, res: Response) {
   });
 
   res.json({ order });
+}
+
+export async function handleWebhook(req: Request, res: Response) {
+  const signature = String(req.headers['x-razorpay-signature'] || '');
+  const rawBody = JSON.stringify(req.body || {});
+  if (!verifyRazorpayWebhookSignature(rawBody, signature)) {
+    throw new AppError(400, 'Invalid webhook signature');
+  }
+
+  const event = req.body?.event as string | undefined;
+  const paymentEntity = req.body?.payload?.payment?.entity;
+  const rzpOrderId = paymentEntity?.order_id as string | undefined;
+  const rzpPaymentId = paymentEntity?.id as string | undefined;
+
+  if (rzpOrderId && (event === 'payment.captured' || event === 'order.paid')) {
+    const order = await Order.findOne({ razorpayOrderId: rzpOrderId });
+    if (order && order.paymentStatus !== 'paid') {
+      order.paymentStatus = 'paid';
+      order.razorpayPaymentId = rzpPaymentId || order.razorpayPaymentId;
+      if (order.status === 'pending') order.status = 'confirmed';
+      await order.save();
+    }
+  } else if (rzpOrderId && event === 'payment.failed') {
+    const order = await Order.findOne({ razorpayOrderId: rzpOrderId });
+    if (order && order.paymentStatus === 'pending') {
+      order.paymentStatus = 'failed';
+      await order.save();
+    }
+  }
+
+  res.json({ received: true });
 }

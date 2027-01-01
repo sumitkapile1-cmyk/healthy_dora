@@ -358,34 +358,117 @@ export function AdminAnalytics() {
 }
 
 export function AdminWebsite() {
+  const [form, setForm] = useState({
+    announcement: siteConfig.announcement,
+    heroTitle: 'DORA Naturals',
+    heroSubtitle: 'Dehydrated Fruits, Vegetables & Superfood Powders',
+    promoBannerTitle: '',
+    promoBannerImage: '',
+    promoBannerLink: '/categories',
+    promoVideoUrl: '',
+    instagramUrl: '',
+    whatsappUrl: '',
+  });
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    api<{ content: typeof form }>('/site-content')
+      .then((r) => {
+        if (r.content) setForm((prev) => ({ ...prev, ...r.content }));
+      })
+      .catch(() => undefined);
+  }, []);
+
+  async function publish(e: FormEvent) {
+    e.preventDefault();
+    setSaved(false);
+    await api('/admin/site-content', { method: 'PUT', body: form });
+    setSaved(true);
+    setTimeout(() => setSaved(false), 3000);
+  }
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>
-        <span className="eyebrow">STOREFRONT CONFIGURATION</span>
-        <h1 className="font-serif text-3xl font-semibold">Website Management</h1>
+        <span className="eyebrow">STOREFRONT &amp; ADS CMS</span>
+        <h1 className="font-serif text-3xl font-semibold">Website &amp; Banner Management</h1>
       </div>
-      <div className="admin-card-3d space-y-4 p-6 text-sm">
-        <p><strong>Brand:</strong> {siteConfig.brand} ({siteConfig.parent})</p>
-        <p><strong>Announcement Banner:</strong> {siteConfig.announcement}</p>
-        <p><strong>Active Hero Showcase:</strong> Continuous 3D Orbital Product Showcase + Transparent Healthy DORA Logo</p>
-        <p className="text-xs opacity-70">Social links &amp; storefront copy are configured in <code>frontend/src/config.ts</code>; categories &amp; products update live from MongoDB Atlas.</p>
-      </div>
+      <form onSubmit={publish} className="admin-card-3d grid gap-4 p-6 text-slate-900 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label className="text-xs font-bold uppercase text-slate-600">Announcement Bar Text</label>
+          <input value={form.announcement} onChange={(e) => setForm({ ...form, announcement: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label className="text-xs font-bold uppercase text-slate-600">Hero Heading</label>
+          <input value={form.heroTitle} onChange={(e) => setForm({ ...form, heroTitle: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label className="text-xs font-bold uppercase text-slate-600">Hero Subtitle</label>
+          <input value={form.heroSubtitle} onChange={(e) => setForm({ ...form, heroSubtitle: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label className="text-xs font-bold uppercase text-slate-600">Promotional Banner Title</label>
+          <input value={form.promoBannerTitle} onChange={(e) => setForm({ ...form, promoBannerTitle: e.target.value })} placeholder="Optional festive banner" className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label className="text-xs font-bold uppercase text-slate-600">Image Ad URL</label>
+          <input value={form.promoBannerImage} onChange={(e) => setForm({ ...form, promoBannerImage: e.target.value })} placeholder="https://... or /images/..." className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label className="text-xs font-bold uppercase text-slate-600">Video Ad URL (MP4/Embed)</label>
+          <input value={form.promoVideoUrl} onChange={(e) => setForm({ ...form, promoVideoUrl: e.target.value })} placeholder="https://..." className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label className="text-xs font-bold uppercase text-slate-600">WhatsApp Official URL</label>
+          <input value={form.whatsappUrl} onChange={(e) => setForm({ ...form, whatsappUrl: e.target.value })} placeholder="https://wa.me/91..." className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div className="sm:col-span-2 flex items-center justify-between pt-2">
+          <span className="text-xs font-semibold text-emerald-700">{saved ? '✓ Published to MongoDB Atlas' : ''}</span>
+          <button type="submit" className="rounded-xl bg-[#08291d] px-6 py-2.5 text-xs font-semibold text-gold hover:bg-[#061b13]">
+            Publish Website Changes
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
 
 export function AdminSettings() {
+  const [logs, setLogs] = useState<{ _id: string; action: string; adminEmail: string; summary: string; createdAt: string }[]>([]);
+  useEffect(() => {
+    api<{ logs: typeof logs }>('/admin/activity-logs').then((r) => setLogs(r.logs || [])).catch(() => undefined);
+  }, []);
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <span className="eyebrow">SYSTEM &amp; SECURITY</span>
-        <h1 className="font-serif text-3xl font-semibold">Settings</h1>
+        <span className="eyebrow">SYSTEM, SECURITY &amp; AUDIT LOG</span>
+        <h1 className="font-serif text-3xl font-semibold">Settings &amp; Admin Activity Log</h1>
       </div>
       <div className="admin-card-3d space-y-3 p-6 text-sm">
         <p><strong>Database:</strong> MongoDB Atlas (<code>healthy_dora</code>)</p>
         <p><strong>Authentication:</strong> HttpOnly JWT Session + Email OTP Verification (Resend)</p>
-        <p><strong>Admin Protection:</strong> Server-side <code>requireAuth + requireAdmin</code> enforced on every <code>/api/admin/*</code> route</p>
+        <p><strong>Owner-Only Guard:</strong> Server-side <code>requireAuth + requireAdmin</code> (<code>OWNER_ADMIN_EMAIL</code>) enforced on all <code>/api/admin/*</code> routes</p>
         <p><strong>Payment Gateway:</strong> Cash on Delivery (Active) · Razorpay (configure <code>RAZORPAY_KEY_ID</code> &amp; <code>RAZORPAY_KEY_SECRET</code> in Vercel when ready)</p>
+      </div>
+
+      <div className="admin-card-3d p-6">
+        <h2 className="font-serif text-xl font-semibold">Admin Activity Audit Log ({logs.length})</h2>
+        {logs.length === 0 ? (
+          <p className="mt-3 text-xs opacity-65">No admin actions recorded yet.</p>
+        ) : (
+          <div className="mt-4 divide-y divide-black/10 text-xs">
+            {logs.slice(0, 25).map((l) => (
+              <div key={l._id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <div>
+                  <span className="rounded bg-gold/20 px-2 py-0.5 font-bold uppercase text-forest dark:text-gold">{l.action}</span>
+                  <span className="ml-2 font-medium">{l.summary}</span>
+                </div>
+                <span className="opacity-65">{new Date(l.createdAt).toLocaleString('en-IN')}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

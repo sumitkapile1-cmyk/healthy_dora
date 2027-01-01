@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import AnnouncementBar from './AnnouncementBar';
 import BottomNav from './BottomNav';
 import Footer from './Footer';
 import Header from './Header';
@@ -11,9 +10,8 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-cream">
-      {/* Full-viewport-width top bar above sidebar */}
+      {/* Full-viewport-width top bar starting directly at y=0 */}
       <div className="site-topbar sticky top-0 z-50 w-full">
-        <AnnouncementBar />
         <Header onMenu={() => setMenuOpen(true)} />
       </div>
 

@@ -6,9 +6,17 @@ export function isRazorpayConfigured(): boolean {
   return Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET);
 }
 
+function safeEqualHex(expectedHex: string, actualHex: string): boolean {
+  const a = Buffer.from(expectedHex, 'utf8');
+  const b = Buffer.from(actualHex, 'utf8');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 export async function createRazorpayOrder(amountInr: number, receipt: string) {
   if (!isRazorpayConfigured()) {
-    // Clean sandbox/demo order ID when keys are not configured in local dev
+    if (env.NODE_ENV === 'production') {
+      throw new AppError(503, 'Online payment gateway is not configured yet. Please use Cash on Delivery.');
+    }
     return {
       mode: 'demo' as const,
       keyId: 'rzp_test_demo',
@@ -48,11 +56,19 @@ export async function createRazorpayOrder(amountInr: number, receipt: string) {
 
 export function verifyRazorpaySignature(orderId: string, paymentId: string, signature: string): boolean {
   if (!isRazorpayConfigured()) {
+    if (env.NODE_ENV === 'production') return false;
     return orderId.startsWith('order_demo_') && signature === 'demo_verified';
   }
   const expected = crypto
     .createHmac('sha256', env.RAZORPAY_KEY_SECRET!)
     .update(`${orderId}|${paymentId}`)
     .digest('hex');
-  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
+  return safeEqualHex(expected, signature);
+}
+
+export function verifyRazorpayWebhookSignature(rawBody: string, signature: string): boolean {
+  const secret = env.RAZORPAY_WEBHOOK_SECRET?.trim();
+  if (!secret || !signature) return false;
+  const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+  return safeEqualHex(expected, signature);
 }

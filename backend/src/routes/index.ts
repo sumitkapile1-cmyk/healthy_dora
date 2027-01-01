@@ -30,6 +30,7 @@ router.get('/auth/me', requireAuth, auth.me);
 router.get('/categories', ah(products.listCategories));
 router.get('/products', ah(products.listProducts));
 router.get('/products/:slug', ah(products.getProduct));
+router.get('/site-content', ah(adminCtrl.getSiteContent));
 router.post('/enquiries', enquiryLimiter, ah(enquiry.submitEnquiry));
 router.get('/payments/config', payment.getPaymentConfig);
 
@@ -56,6 +57,7 @@ router.post('/orders/:id/cancel', requireAuth, ah(order.cancelMyOrder));
 
 router.post('/payments/create-order', requireAuth, ah(payment.createPaymentOrder));
 router.post('/payments/verify', requireAuth, ah(payment.verifyPayment));
+router.post('/payments/webhook', ah(payment.handleWebhook));
 
 // Admin
 const admin = Router();
@@ -80,6 +82,8 @@ admin.put('/enquiries/:id', ah(adminCtrl.updateEnquiryStatus));
 admin.get('/coupons', ah(adminCtrl.listCoupons));
 admin.post('/coupons', ah(adminCtrl.createCoupon));
 admin.put('/coupons/:id/toggle', ah(adminCtrl.toggleCoupon));
+admin.put('/site-content', ah(adminCtrl.updateSiteContent));
+admin.get('/activity-logs', ah(adminCtrl.listActivityLogs));
 router.use('/admin', admin);
 
 export default router;

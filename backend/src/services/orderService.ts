@@ -5,6 +5,7 @@ import { IOrderItem, IShippingSnapshot, Order, PaymentMethod } from '../models/O
 import { Product } from '../models/Product';
 import { User } from '../models/User';
 import { AppError } from '../utils/AppError';
+import { sendOrderEmail } from './email';
 import { pushAdminNotification } from './notifyAdmin';
 import { computePricing, effectivePrice } from './pricing';
 
@@ -162,6 +163,17 @@ export async function createOrderForUser(input: OrderInput) {
       paymentMethod: order.paymentMethod,
       paymentStatus: order.paymentStatus,
     },
+  });
+
+  await sendOrderEmail({
+    to: user.email,
+    name: user.name,
+    orderNumber: order.orderNumber,
+    total: order.total,
+    status: order.status,
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    heading: 'Order Confirmed',
   });
 
   return order;

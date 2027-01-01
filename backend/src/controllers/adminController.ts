@@ -1,15 +1,32 @@
 import { Request, Response } from 'express';
 import { Address } from '../models/Address';
+import { AdminActivityLog } from '../models/AdminActivityLog';
 import { AdminNotification } from '../models/AdminNotification';
 import { Category } from '../models/Category';
 import { Coupon } from '../models/Coupon';
 import { Enquiry } from '../models/Enquiry';
 import { Order } from '../models/Order';
 import { Product } from '../models/Product';
+import { SiteContent } from '../models/SiteContent';
 import { User } from '../models/User';
+import { sendOrderEmail } from '../services/email';
 import { pushAdminNotification } from '../services/notifyAdmin';
 import { AppError } from '../utils/AppError';
 import { couponSchema } from '../validators/schemas';
+
+async function logAdminAction(req: Request, action: string, targetType: string, targetId: string | undefined, summary: string) {
+  try {
+    await AdminActivityLog.create({
+      action,
+      adminEmail: req.user?.email || 'owner',
+      targetType,
+      targetId,
+      summary,
+    });
+  } catch {
+    /* ignore log errors */
+  }
+}
 
 export async function getDashboardStats(_req: Request, res: Response) {
   const now = new Date();
@@ -244,6 +261,19 @@ export async function updateOrderStatus(req: Request, res: Response) {
   if (expectedDeliveryDate !== undefined) order.expectedDeliveryDate = expectedDeliveryDate;
   if (adminNote !== undefined) order.adminNote = adminNote;
   await order.save();
+  await logAdminAction(req, 'order_updated', 'Order', order.id, `Updated #${order.orderNumber} (${order.status} / ${order.paymentStatus})`);
+  const orderUser = await User.findById(order.user).select('name email');
+  await sendOrderEmail({
+    to: orderUser?.email,
+    name: orderUser?.name || order.shippingAddress?.fullName,
+    orderNumber: order.orderNumber,
+    total: order.total,
+    status: order.status,
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    heading: `Order ${order.status.replace(/_/g, ' ')}`,
+    note: trackingNumber ? `Tracking ID: ${trackingNumber} (${courierName || 'Courier'})` : undefined,
+  });
   res.json({ order });
 }
 
@@ -321,6 +351,7 @@ export async function updateCategory(req: Request, res: Response) {
   if (description !== undefined) category.description = description;
   if (image !== undefined) category.image = image;
   await category.save();
+  await logAdminAction(req, 'category_updated', 'Category', category.id, `Updated category ${category.name}`);
   res.json({ category });
 }
 
@@ -402,6 +433,7 @@ export async function listCoupons(_req: Request, res: Response) {
 export async function createCoupon(req: Request, res: Response) {
   const data = couponSchema.parse(req.body);
   const coupon = await Coupon.create(data);
+  await logAdminAction(req, 'coupon_created', 'Coupon', coupon.id, `Created coupon ${coupon.code}`);
   res.status(201).json({ coupon });
 }
 
@@ -410,5 +442,41 @@ export async function toggleCoupon(req: Request, res: Response) {
   if (!coupon) throw new AppError(404, 'Coupon not found');
   coupon.active = !coupon.active;
   await coupon.save();
+  await logAdminAction(req, 'coupon_toggled', 'Coupon', coupon.id, `Toggled coupon ${coupon.code} (${coupon.active ? 'active' : 'paused'})`);
   res.json({ coupon });
+}
+
+export async function getSiteContent(_req: Request, res: Response) {
+  let content = await SiteContent.findOne({ key: 'main' });
+  if (!content) content = await SiteContent.create({ key: 'main' });
+  res.json({ content });
+}
+
+export async function updateSiteContent(req: Request, res: Response) {
+  const allowed = [
+    'announcement',
+    'heroTitle',
+    'heroSubtitle',
+    'contactEmail',
+    'supportPhone',
+    'businessAddress',
+    'instagramUrl',
+    'whatsappUrl',
+    'promoBannerTitle',
+    'promoBannerImage',
+    'promoBannerLink',
+    'promoVideoUrl',
+  ] as const;
+  const patch: Record<string, string> = {};
+  for (const k of allowed) {
+    if (typeof req.body?.[k] === 'string') patch[k] = req.body[k].trim();
+  }
+  const content = await SiteContent.findOneAndUpdate({ key: 'main' }, { $set: patch }, { upsert: true, new: true });
+  await logAdminAction(req, 'site_content_updated', 'SiteContent', content.id, 'Published website content & banner settings');
+  res.json({ content });
+}
+
+export async function listActivityLogs(_req: Request, res: Response) {
+  const logs = await AdminActivityLog.find().sort('-createdAt').limit(100);
+  res.json({ logs });
 }

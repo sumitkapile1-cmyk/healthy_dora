@@ -51,72 +51,57 @@ export default function Home() {
 
   return (
     <main>
-      {/* ===== CINEMATIC LUXURY HERO ===== */}
-      <section className="relative overflow-hidden bg-forest text-cream">
+      {/* ===== CINEMATIC MOBILE-FIRST LUXURY HERO ===== */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-forest via-deep to-botanical text-cream">
         <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-gold/10 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-0 right-0 h-96 w-96 rounded-full bg-emerald-700/20 blur-3xl" />
+        <div className="pointer-events-none absolute bottom-0 right-0 h-96 w-96 rounded-full bg-emerald-700/15 blur-3xl" />
 
         <div className="mx-auto max-w-6xl md:grid md:grid-cols-2 md:items-center">
-          <div className="animate-fade-up px-5 pb-8 pt-10 md:py-20">
-            <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1 text-[11px] font-semibold tracking-[0.25em] text-gold">
-              DORA INDUSTRIES • CRAFTED IN PUNE
+          <div className="animate-fade-up px-5 pb-6 pt-7 md:py-20">
+            <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1 text-[10px] font-semibold tracking-[0.25em] text-champagne sm:text-[11px]">
+              DORA INDUSTRIES • PREMIUM NATURAL NUTRITION
             </span>
-            <h1 className="mt-4 font-serif text-5xl font-semibold leading-[1.08] md:text-6xl">
-              DORA <span className="text-gold italic">Naturals</span>
+            <h1 className="mt-3 font-serif text-4xl font-semibold leading-[1.04] tracking-wide text-white sm:text-5xl md:text-6xl">
+              DORA <span className="italic text-gold">NATURALS</span>
             </h1>
-            <p className="mt-2 font-serif text-xl italic text-gold/90 md:text-2xl">
-              Dehydrated Fruits, Vegetables &amp; Superfood Powders
+            <p className="mt-2 font-serif text-xl italic text-champagne md:text-2xl">
+              Nature, Preserved Beautifully.
             </p>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-cream/85">
-              Pure sun-ripened harvests transformed through gentle low-temperature dehydration. Zero added sugar, zero oil, zero preservatives — just vibrant real nutrition.
+            <p className="mt-2.5 max-w-md text-sm leading-relaxed text-cream/85">
+              Premium Dehydrated Fruits, Vegetables &amp; Superfood Powders.
             </p>
 
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-5 flex flex-wrap gap-3 sm:mt-7">
               <Link
                 to="/shop"
-                className="btn-shimmer animate-pulse-gold rounded-full bg-gold px-7 py-3.5 text-sm font-semibold text-forest transition hover:bg-[#e5c879]"
+                className="btn-shimmer animate-pulse-gold rounded-full bg-gold px-6 py-3 text-xs font-bold uppercase tracking-wider text-forest transition hover:bg-champagne sm:px-7 sm:py-3.5 sm:text-sm"
               >
-                Explore All Products
+                EXPLORE PRODUCTS
               </Link>
               <Link
                 to="/process"
-                className="rounded-full border border-gold/60 px-7 py-3.5 text-sm font-semibold text-cream transition hover:bg-gold/15"
+                className="rounded-full border border-gold/60 px-6 py-3 text-xs font-bold uppercase tracking-wider text-cream transition hover:bg-gold/15 sm:px-7 sm:py-3.5 sm:text-sm"
               >
-                Our Dehydration Craft
+                OUR PROCESS
               </Link>
-            </div>
-
-            <div className="mt-8 flex flex-wrap gap-6 border-t border-gold/20 pt-5 text-xs text-cream/80">
-              <div>
-                <strong className="block font-serif text-xl text-gold">14+</strong>
-                <span>Pure Varieties</span>
-              </div>
-              <div>
-                <strong className="block font-serif text-xl text-gold">0%</strong>
-                <span>Added Sugar / Oil</span>
-              </div>
-              <div>
-                <strong className="block font-serif text-xl text-gold">Free</strong>
-                <span>Shipping Above ₹999</span>
-              </div>
             </div>
           </div>
 
           <div className="relative bg-deep">
             <img
               src="/images/hero-dora.jpg"
-              alt="Carved wooden bowl overflowing with floating dehydrated mango, kiwi, orange, apple and strawberry slices"
-              className="h-[360px] w-full object-cover object-[70%_50%] md:h-[580px]"
+              alt="Carved wooden bowl overflowing with dehydrated mango, kiwi, orange, apple and strawberry slices"
+              className="h-[270px] w-full object-cover object-[70%_50%] sm:h-[360px] md:h-[540px]"
             />
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-forest to-transparent md:inset-y-0 md:right-auto md:h-auto md:w-28 md:bg-gradient-to-r" />
-            <div className="animate-float-slow absolute bottom-5 right-5 rounded-2xl border border-gold/40 bg-forest/85 px-4 py-3 text-xs shadow-xl backdrop-blur-md">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-forest to-transparent md:inset-y-0 md:right-auto md:h-auto md:w-28 md:bg-gradient-to-r" />
+            <div className="animate-float-slow absolute bottom-4 right-4 rounded-2xl border border-gold/40 bg-forest/85 px-3.5 py-2.5 text-xs shadow-xl backdrop-blur-md">
               <p className="font-semibold text-gold">100% Natural Harvest</p>
-              <p className="text-cream/80">Small-batch slow dehydrated</p>
+              <p className="text-cream/80">Zero added sugar • Zero oil</p>
             </div>
           </div>
         </div>
 
-        <ul className="mx-auto grid max-w-6xl grid-cols-1 gap-3 px-5 pb-10 pt-2 sm:grid-cols-2 md:grid-cols-4">
+        <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-3 px-5 pb-8 pt-4 md:grid-cols-4">
           {pillars.map((p) => (
             <li key={p.title} className="rounded-2xl border border-gold/25 bg-deep/70 p-4 backdrop-blur-sm">
               <p className="font-serif text-base font-semibold text-gold">{p.title}</p>
