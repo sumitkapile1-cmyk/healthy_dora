@@ -76,19 +76,19 @@ export default function OrderDetail() {
             </span>
             <p className="mt-2 flex items-center justify-end gap-1.5 text-xs text-ink/70">
               <span>Payment: {order.paymentMethod.toUpperCase()}</span>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                  order.paymentStatus === 'paid'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : order.paymentStatus === 'refunded'
-                    ? 'bg-yellow-100 text-yellow-800'
-                    : order.paymentStatus === 'failed'
-                    ? 'bg-rose-100 text-rose-800'
-                    : 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                {order.paymentStatus}
-              </span>
+              {order.paymentStatus !== 'refunded' && (
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                    order.paymentStatus === 'paid'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : order.paymentStatus === 'failed'
+                      ? 'bg-rose-100 text-rose-800'
+                      : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {order.paymentStatus}
+                </span>
+              )}
             </p>
           </div>
         </div>

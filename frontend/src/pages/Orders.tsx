@@ -68,19 +68,19 @@ export default function Orders() {
               <div className="text-right">
                 <p className="text-base font-bold text-forest">{formatINR(o.total)}</p>
                 <div className="mt-1 flex items-center justify-end gap-1.5">
-                  <span
-                    className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                      o.paymentStatus === 'paid'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : o.paymentStatus === 'refunded'
-                        ? 'bg-yellow-100 text-yellow-800'
-                        : o.paymentStatus === 'failed'
-                        ? 'bg-rose-100 text-rose-800'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {o.paymentStatus}
-                  </span>
+                  {o.paymentStatus !== 'refunded' && (
+                    <span
+                      className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                        o.paymentStatus === 'paid'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : o.paymentStatus === 'failed'
+                          ? 'bg-rose-100 text-rose-800'
+                          : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {o.paymentStatus}
+                    </span>
+                  )}
                   <span className="inline-block rounded-full bg-cream px-3 py-0.5 text-xs font-semibold uppercase text-forest">
                     {o.status.replace(/_/g, ' ')}
                   </span>

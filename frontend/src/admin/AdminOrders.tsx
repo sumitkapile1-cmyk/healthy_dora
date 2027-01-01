@@ -51,7 +51,6 @@ const statuses = ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'ou
 
 function paymentBadgeClasses(ps: string) {
   if (ps === 'paid') return 'bg-emerald-100 text-emerald-800 border-emerald-300';
-  if (ps === 'refunded') return 'bg-yellow-100 text-yellow-800 border-yellow-300';
   if (ps === 'failed') return 'bg-rose-100 text-rose-800 border-rose-200';
   return 'bg-slate-100 text-slate-700 border-slate-200';
 }
@@ -296,13 +295,15 @@ export default function AdminOrders() {
                 <td className="p-3.5">
                   <div className="flex flex-col items-start gap-1">
                     <span className="text-[11px] font-bold uppercase text-slate-600">{o.paymentMethod}</span>
-                    <span
-                      className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${paymentBadgeClasses(
-                        o.paymentStatus
-                      )}`}
-                    >
-                      {o.paymentStatus}
-                    </span>
+                    {o.paymentStatus !== 'refunded' && (
+                      <span
+                        className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${paymentBadgeClasses(
+                          o.paymentStatus
+                        )}`}
+                      >
+                        {o.paymentStatus}
+                      </span>
+                    )}
                   </div>
                 </td>
                 <td className="p-3.5 text-xs">
@@ -393,13 +394,15 @@ export default function AdminOrders() {
                 <p className="font-bold uppercase text-[#5B0A22]/80">Payment Details</p>
                 <div className="mt-1 flex items-center gap-2">
                   <span className="uppercase font-semibold">{selected.paymentMethod}</span>
-                  <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${paymentBadgeClasses(
-                      selected.paymentStatus
-                    )}`}
-                  >
-                    {selected.paymentStatus}
-                  </span>
+                  {selected.paymentStatus !== 'refunded' && (
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${paymentBadgeClasses(
+                        selected.paymentStatus
+                      )}`}
+                    >
+                      {selected.paymentStatus}
+                    </span>
+                  )}
                 </div>
                 {selected.razorpayOrderId && <p className="mt-1">RZP Order: {selected.razorpayOrderId}</p>}
                 {selected.razorpayPaymentId && <p>RZP Payment: {selected.razorpayPaymentId}</p>}
