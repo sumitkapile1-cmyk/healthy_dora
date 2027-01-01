@@ -28,6 +28,10 @@ export default function Footer() {
     <footer className="site-footer">
       <div className="site-footer__glow" aria-hidden="true" />
       <div className="site-footer__inner">
+        <Link to="/" aria-label="Healthy DORA home" className="footer-logo">
+          <img src="/images/logo/dora-logo-light.svg" alt="Healthy DORA" className="h-14 w-auto object-contain" />
+        </Link>
+
         <ul className="footer-socials" aria-label="Social media links">
           {socials
             .filter((s) => siteConfig.social[s.key])

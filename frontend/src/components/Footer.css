@@ -2,11 +2,12 @@
   position: relative;
   overflow: hidden;
   margin-top: 40px;
-  background: linear-gradient(#0b2117, #071a12);
-  color: #f7f3e8;
+  background: linear-gradient(180deg, #5b0a22 0%, #3d0516 100%);
+  color: #fbf2f0;
+  border-top: 1px solid rgba(244, 201, 199, 0.25);
 }
 
-/* तळाशी सोनेरी-हिरवा glow */
+/* Soft blush-burgundy luxury glow */
 .site-footer__glow {
   position: absolute;
   left: 50%;
@@ -14,7 +15,7 @@
   translate: -50% 0;
   width: 150%;
   height: 320px;
-  background: radial-gradient(ellipse at 50% 100%, rgba(215, 184, 102, 0.35) 0%, rgba(11, 90, 60, 0.28) 45%, rgba(7, 26, 18, 0) 70%);
+  background: radial-gradient(ellipse at 50% 100%, rgba(244, 201, 199, 0.28) 0%, rgba(115, 20, 48, 0.25) 45%, rgba(61, 5, 22, 0) 70%);
   pointer-events: none;
 }
 
@@ -23,8 +24,19 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 26px;
+  gap: 24px;
   padding: 48px 20px 40px;
+}
+
+.footer-logo {
+  display: inline-flex;
+  align-items: center;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.footer-logo:hover {
+  opacity: 0.92;
+  transform: translateY(-2px);
 }
 
 .footer-socials,
@@ -45,17 +57,20 @@
   height: 40px;
   border-radius: 50%;
   font-size: 20px;
-  color: #f7f3e8;
-  background: rgba(215, 184, 102, 0.18);
+  color: #fbf2f0;
+  background: rgba(244, 201, 199, 0.16);
+  border: 1px solid rgba(244, 201, 199, 0.28);
   backdrop-filter: blur(10px);
   text-decoration: none;
   cursor: pointer;
-  transition: scale 0.25s;
+  transition: scale 0.25s, background-color 0.25s;
 }
 
-.footer-socials a:hover { scale: 1.1; }
+.footer-socials a:hover {
+  scale: 1.1;
+  background: rgba(244, 201, 199, 0.28);
+}
 
-/* hover केल्यावर नाव दाखवणारा tooltip */
 .footer-socials a::after {
   content: attr(data-tooltip);
   position: absolute;
@@ -64,8 +79,8 @@
   translate: -50% 6px;
   padding: 6px 10px;
   border-radius: 8px;
-  background: rgba(4, 12, 8, 0.94);
-  color: #f7f3e8;
+  background: rgba(40, 2, 13, 0.95);
+  color: #fbf2f0;
   font-family: Inter, system-ui, sans-serif;
   font-weight: 500;
   font-size: 12px;
@@ -95,11 +110,10 @@
   transition: opacity 0.3s;
 }
 
-/* एका link वर माउस नेला की बाकीच्या फिकट होतात */
-.footer-links:has(a:hover) a:not(:hover) { opacity: 0.3; }
+.footer-links:has(a:hover) a:not(:hover) { opacity: 0.35; }
 
 .footer-legal {
   margin: 0;
   font-size: 12px;
-  color: #d7b866;
+  color: #f4c9c7;
 }
