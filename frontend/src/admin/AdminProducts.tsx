@@ -125,11 +125,19 @@ export default function AdminProducts() {
     await load();
   }
 
-  async function archiveProduct() {
+  async function deleteProduct(permanent: boolean) {
     if (!confirmDelete) return;
-    await api(`/admin/products/${confirmDelete._id}`, { method: 'DELETE' });
-    setConfirmDelete(null);
-    await load();
+    setError('');
+    try {
+      await api(`/admin/products/${confirmDelete._id}${permanent ? '?permanent=true' : ''}`, {
+        method: 'DELETE',
+      });
+      setConfirmDelete(null);
+      await load();
+    } catch (err) {
+      setError(errorText(err));
+      setConfirmDelete(null);
+    }
   }
 
   async function toggleStatus(p: Prod) {
@@ -278,7 +286,11 @@ export default function AdminProducts() {
                 <td className="p-3.5">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase ${
-                      p.status === 'published' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                      p.status === 'published'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : p.status === 'archived'
+                          ? 'bg-rose-100 text-rose-800'
+                          : 'bg-amber-100 text-amber-800'
                     }`}
                   >
                     {p.status}
@@ -293,7 +305,7 @@ export default function AdminProducts() {
                       {p.status === 'published' ? 'Draft' : 'Publish'}
                     </button>
                     <button type="button" onClick={() => setConfirmDelete(p)} className="font-semibold text-rose-700 hover:underline">
-                      Archive
+                      Delete
                     </button>
                   </div>
                 </td>
@@ -323,21 +335,31 @@ export default function AdminProducts() {
             </label>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditing(null)} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold">Cancel</button>
-              <button type="submit" className="rounded-xl bg-[#08291d] px-5 py-2 text-xs font-semibold text-gold">Save Changes</button>
+              <button type="submit" className="rounded-xl bg-[#5b0a22] px-5 py-2 text-xs font-semibold text-white hover:bg-[#3d0516]">Save Changes</button>
             </div>
           </form>
         </div>
       )}
 
-      {/* Confirm Archive Modal */}
+      {/* Confirm Delete / Archive Modal */}
       {confirmDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-slate-900 shadow-2xl">
-            <h2 className="font-serif text-xl font-bold">Archive {confirmDelete.name}?</h2>
-            <p className="mt-2 text-xs text-slate-600">This removes the product from the public storefront while preserving existing order history.</p>
-            <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirmDelete(null)} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold">Cancel</button>
-              <button type="button" onClick={() => void archiveProduct()} className="rounded-xl bg-rose-700 px-4 py-2 text-xs font-semibold text-white">Confirm Archive</button>
+            <h2 className="font-serif text-xl font-bold">Delete {confirmDelete.name}?</h2>
+            <p className="mt-2 text-xs text-slate-600">
+              <strong>Archive</strong> hides it from the store while keeping order history safe.{' '}
+              <strong>Delete Permanently</strong> removes it from the database completely.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => setConfirmDelete(null)} className="rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold">
+                Cancel
+              </button>
+              <button type="button" onClick={() => void deleteProduct(false)} className="rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-700">
+                Archive
+              </button>
+              <button type="button" onClick={() => void deleteProduct(true)} className="rounded-xl bg-rose-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-800">
+                Delete Permanently
+              </button>
             </div>
           </div>
         </div>

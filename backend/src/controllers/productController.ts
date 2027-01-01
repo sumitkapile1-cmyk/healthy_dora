@@ -104,6 +104,12 @@ export async function adminUpdateProduct(req: Request, res: Response) {
 }
 
 export async function adminArchiveProduct(req: Request, res: Response) {
+  if (req.query.permanent === 'true') {
+    const deleted = await Product.findByIdAndDelete(req.params.id);
+    if (!deleted) throw new AppError(404, 'Product not found');
+    res.json({ deleted: true, id: deleted.id });
+    return;
+  }
   const product = await Product.findByIdAndUpdate(req.params.id, { status: 'archived' }, { new: true });
   if (!product) throw new AppError(404, 'Product not found');
   res.json({ product });
