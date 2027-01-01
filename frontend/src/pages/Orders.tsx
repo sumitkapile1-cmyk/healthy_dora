@@ -12,6 +12,8 @@ type OrderRow = {
   status: string;
   paymentMethod: string;
   paymentStatus: string;
+  courierName?: string;
+  trackingNumber?: string;
   createdAt: string;
   items: { name: string; quantity: number }[];
 };
@@ -57,12 +59,30 @@ export default function Orders() {
                   {new Date(o.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} •{' '}
                   {o.items.map((i) => `${i.name} ×${i.quantity}`).join(', ')}
                 </p>
+                {o.trackingNumber && (
+                  <p className="mt-1 text-[11px] font-semibold text-forest">
+                    {o.courierName || 'India Post'}: <span className="font-mono">{o.trackingNumber}</span>
+                  </p>
+                )}
               </div>
               <div className="text-right">
                 <p className="text-base font-bold text-forest">{formatINR(o.total)}</p>
-                <span className="mt-1 inline-block rounded-full bg-cream px-3 py-0.5 text-xs font-semibold uppercase text-forest">
-                  {o.status}
-                </span>
+                <div className="mt-1 flex items-center justify-end gap-1.5">
+                  <span
+                    className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                      o.paymentStatus === 'paid'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : o.paymentStatus === 'failed'
+                        ? 'bg-rose-100 text-rose-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {o.paymentStatus}
+                  </span>
+                  <span className="inline-block rounded-full bg-cream px-3 py-0.5 text-xs font-semibold uppercase text-forest">
+                    {o.status.replace(/_/g, ' ')}
+                  </span>
+                </div>
               </div>
             </Link>
           ))}

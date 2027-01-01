@@ -239,32 +239,107 @@ export async function listOrders(req: Request, res: Response) {
 }
 
 export async function updateOrderStatus(req: Request, res: Response) {
-  const { status, paymentStatus, courierName, trackingNumber, trackingUrl, expectedDeliveryDate, adminNote } =
-    req.body as {
-      status?: string;
-      paymentStatus?: string;
-      courierName?: string;
-      trackingNumber?: string;
-      trackingUrl?: string;
-      expectedDeliveryDate?: string;
-      adminNote?: string;
-    };
+  const {
+    status,
+    paymentStatus,
+    courierName,
+    trackingNumber,
+    trackingUrl,
+    dispatchDate,
+    expectedDeliveryDate,
+    postOfficeName,
+    parcelWeight,
+    postageCost,
+    receiptNumber,
+    adminNote,
+  } = req.body as {
+    status?: string;
+    paymentStatus?: string;
+    courierName?: string;
+    trackingNumber?: string;
+    trackingUrl?: string;
+    dispatchDate?: string;
+    expectedDeliveryDate?: string;
+    postOfficeName?: string;
+    parcelWeight?: string;
+    postageCost?: number | string;
+    receiptNumber?: string;
+    adminNote?: string;
+  };
   const order = await Order.findById(req.params.id);
   if (!order) throw new AppError(404, 'Order not found');
-  if (status && status !== order.status) {
-    order.status = status as typeof order.status;
-    order.statusHistory = order.statusHistory || [];
-    order.statusHistory.push({ status, at: new Date(), note: adminNote });
+
+  if (courierName !== undefined) order.courierName = courierName.trim();
+  if (trackingNumber !== undefined) order.trackingNumber = trackingNumber.trim();
+  if (trackingUrl !== undefined) order.trackingUrl = trackingUrl.trim();
+  if (dispatchDate !== undefined) order.dispatchDate = dispatchDate.trim();
+  if (expectedDeliveryDate !== undefined) order.expectedDeliveryDate = expectedDeliveryDate.trim();
+  if (postOfficeName !== undefined) order.postOfficeName = postOfficeName.trim();
+  if (parcelWeight !== undefined) order.parcelWeight = parcelWeight.trim();
+  if (postageCost !== undefined) {
+    const parsed = Number(postageCost);
+    order.postageCost = Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
   }
-  if (paymentStatus) order.paymentStatus = paymentStatus as typeof order.paymentStatus;
-  if (courierName !== undefined) order.courierName = courierName;
-  if (trackingNumber !== undefined) order.trackingNumber = trackingNumber;
-  if (trackingUrl !== undefined) order.trackingUrl = trackingUrl;
-  if (expectedDeliveryDate !== undefined) order.expectedDeliveryDate = expectedDeliveryDate;
+  if (receiptNumber !== undefined) order.receiptNumber = receiptNumber.trim();
   if (adminNote !== undefined) order.adminNote = adminNote;
+
+  // Auto-fill India Post tracking URL when tracking number is added without custom URL
+  if (
+    order.trackingNumber &&
+    !order.trackingUrl &&
+    /post|speed/i.test(order.courierName || '')
+  ) {
+    order.trackingUrl = 'https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx';
+  }
+
+  let nextStatus = status;
+  // Auto-move to shipped when tracking number is added to a pre-dispatch order
+  if (
+    !nextStatus &&
+    trackingNumber &&
+    trackingNumber.trim() &&
+    ['pending', 'confirmed', 'processing', 'packed'].includes(order.status)
+  ) {
+    nextStatus = 'shipped';
+  }
+
+  if (nextStatus && nextStatus !== order.status) {
+    order.status = nextStatus as typeof order.status;
+    order.statusHistory = order.statusHistory || [];
+    order.statusHistory.push({
+      status: nextStatus,
+      at: new Date(),
+      note:
+        nextStatus === 'shipped' && order.trackingNumber
+          ? `Dispatched via ${order.courierName || 'India Post'} (${order.trackingNumber})`
+          : adminNote,
+    });
+  }
+
+  if (paymentStatus) {
+    order.paymentStatus = paymentStatus as typeof order.paymentStatus;
+  } else if (order.status === 'delivered' && order.paymentStatus === 'pending') {
+    // Auto-mark COD orders as paid once delivered
+    order.paymentStatus = 'paid';
+  }
+
   await order.save();
-  await logAdminAction(req, 'order_updated', 'Order', order.id, `Updated #${order.orderNumber} (${order.status} / ${order.paymentStatus})`);
+  await logAdminAction(
+    req,
+    'order_updated',
+    'Order',
+    order.id,
+    `Updated #${order.orderNumber} (${order.status} / ${order.paymentStatus})${order.trackingNumber ? ` · Tracking: ${order.trackingNumber}` : ''}`
+  );
   const orderUser = await User.findById(order.user).select('name email');
+  const noteParts: string[] = [];
+  if (order.trackingNumber) {
+    noteParts.push(`Tracking / Consignment ID: ${order.trackingNumber} (${order.courierName || 'India Post'})`);
+  }
+  if (order.dispatchDate) noteParts.push(`Dispatch Date: ${order.dispatchDate}`);
+  if (order.expectedDeliveryDate) noteParts.push(`Expected Delivery: ${order.expectedDeliveryDate}`);
+  if (order.postOfficeName) noteParts.push(`Post Office / Branch: ${order.postOfficeName}`);
+  if (order.trackingUrl) noteParts.push(`Track here: ${order.trackingUrl}`);
   await sendOrderEmail({
     to: orderUser?.email,
     name: orderUser?.name || order.shippingAddress?.fullName,
@@ -274,7 +349,7 @@ export async function updateOrderStatus(req: Request, res: Response) {
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,
     heading: `Order ${order.status.replace(/_/g, ' ')}`,
-    note: trackingNumber ? `Tracking ID: ${trackingNumber} (${courierName || 'Courier'})` : undefined,
+    note: noteParts.length > 0 ? noteParts.join(' • ') : undefined,
   });
   res.json({ order });
 }

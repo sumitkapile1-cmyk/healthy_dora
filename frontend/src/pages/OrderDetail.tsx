@@ -16,6 +16,12 @@ type FullOrder = {
   shippingFee: number;
   total: number;
   createdAt: string;
+  courierName?: string;
+  trackingNumber?: string;
+  trackingUrl?: string;
+  dispatchDate?: string;
+  expectedDeliveryDate?: string;
+  postOfficeName?: string;
   shippingAddress: {
     fullName: string;
     phone: string;
@@ -65,12 +71,64 @@ export default function OrderDetail() {
             <h1 className="font-serif text-3xl font-semibold text-forest">{order.orderNumber}</h1>
           </div>
           <div className="text-right">
-            <span className="rounded-full bg-forest px-4 py-1.5 text-xs font-bold uppercase text-gold">{order.status}</span>
-            <p className="mt-1 text-xs text-ink/60">
-              Payment: {order.paymentMethod.toUpperCase()} ({order.paymentStatus})
+            <span className="rounded-full bg-forest px-4 py-1.5 text-xs font-bold uppercase text-gold">
+              {order.status.replace(/_/g, ' ')}
+            </span>
+            <p className="mt-2 flex items-center justify-end gap-1.5 text-xs text-ink/70">
+              <span>Payment: {order.paymentMethod.toUpperCase()}</span>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                  order.paymentStatus === 'paid'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : order.paymentStatus === 'failed'
+                    ? 'bg-rose-100 text-rose-800'
+                    : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                {order.paymentStatus}
+              </span>
             </p>
           </div>
         </div>
+
+        {(order.trackingNumber || order.courierName) && (
+          <div className="mt-5 rounded-2xl border border-gold/40 bg-cream/70 p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-forest/80">
+                  Shipment &amp; Post Tracking
+                </p>
+                <p className="mt-1 font-serif text-lg font-semibold text-forest">
+                  {order.courierName || 'India Post'}
+                </p>
+                {order.trackingNumber && (
+                  <p className="mt-0.5 text-xs text-ink/80">
+                    Consignment / Tracking ID:{' '}
+                    <span className="font-mono font-bold text-forest">{order.trackingNumber}</span>
+                  </p>
+                )}
+                {(order.dispatchDate || order.expectedDeliveryDate || order.postOfficeName) && (
+                  <p className="mt-1 text-xs text-ink/65">
+                    {order.dispatchDate ? `Dispatched: ${order.dispatchDate}` : ''}
+                    {order.dispatchDate && order.expectedDeliveryDate ? ' • ' : ''}
+                    {order.expectedDeliveryDate ? `Expected Delivery: ${order.expectedDeliveryDate}` : ''}
+                    {order.postOfficeName ? ` • Branch: ${order.postOfficeName}` : ''}
+                  </p>
+                )}
+              </div>
+              {order.trackingUrl && (
+                <a
+                  href={order.trackingUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-full bg-forest px-5 py-2 text-xs font-semibold text-cream hover:opacity-90"
+                >
+                  Track Parcel →
+                </a>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="mt-6 space-y-3">
           {order.items.map((item, idx) => (

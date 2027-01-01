@@ -51,6 +51,12 @@ export async function verifyPayment(req: Request, res: Response) {
   order.paymentStatus = 'paid';
   order.razorpayOrderId = data.razorpayOrderId;
   order.razorpayPaymentId = data.razorpayPaymentId;
+  order.statusHistory = order.statusHistory || [];
+  order.statusHistory.push({
+    status: order.status === 'pending' ? 'confirmed' : order.status,
+    at: new Date(),
+    note: `Online payment verified (Razorpay: ${data.razorpayPaymentId})`,
+  });
   if (order.status === 'pending') order.status = 'confirmed';
   await order.save();
 
@@ -82,8 +88,21 @@ export async function handleWebhook(req: Request, res: Response) {
     if (order && order.paymentStatus !== 'paid') {
       order.paymentStatus = 'paid';
       order.razorpayPaymentId = rzpPaymentId || order.razorpayPaymentId;
+      order.statusHistory = order.statusHistory || [];
+      order.statusHistory.push({
+        status: order.status === 'pending' ? 'confirmed' : order.status,
+        at: new Date(),
+        note: `Online payment captured via Razorpay webhook${order.razorpayPaymentId ? ` (${order.razorpayPaymentId})` : ''}`,
+      });
       if (order.status === 'pending') order.status = 'confirmed';
       await order.save();
+      await pushAdminNotification({
+        type: 'payment_success',
+        title: 'Payment Received',
+        message: `₹${order.total} paid for Order #${order.orderNumber} via Razorpay.`,
+        refId: order.id,
+        link: '/admin/orders',
+      });
     }
   } else if (rzpOrderId && event === 'payment.failed') {
     const order = await Order.findOne({ razorpayOrderId: rzpOrderId });

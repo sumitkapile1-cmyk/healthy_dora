@@ -58,7 +58,12 @@ export interface IOrder extends Document {
   courierName?: string;
   trackingNumber?: string;
   trackingUrl?: string;
+  dispatchDate?: string;
   expectedDeliveryDate?: string;
+  postOfficeName?: string;
+  parcelWeight?: string;
+  postageCost?: number;
+  receiptNumber?: string;
   adminNote?: string;
   statusHistory?: IStatusEvent[];
   notes?: string;
@@ -117,7 +122,12 @@ const orderSchema = new Schema<IOrder>(
     courierName: String,
     trackingNumber: String,
     trackingUrl: String,
+    dispatchDate: String,
     expectedDeliveryDate: String,
+    postOfficeName: String,
+    parcelWeight: String,
+    postageCost: Number,
+    receiptNumber: String,
     adminNote: String,
     statusHistory: [
       {
