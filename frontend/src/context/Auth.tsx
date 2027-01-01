@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
-import { api, ApiError } from '../services/api';
+import { api, ApiError, clearApiCache } from '../services/api';
 
 export type User = {
   id: string;
@@ -90,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function logout() {
     await api('/auth/logout', { method: 'POST' }).catch(() => undefined);
+    clearApiCache();
     setUser(null);
   }
 

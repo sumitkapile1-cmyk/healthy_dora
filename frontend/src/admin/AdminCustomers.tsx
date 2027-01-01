@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../services/api';
+import { api, apiPeek } from '../services/api';
 import { formatINR } from '../utils/helpers';
 
 type CustomerRow = {
@@ -21,7 +21,7 @@ type CustomerDetail = {
 };
 
 export default function AdminCustomers() {
-  const [customers, setCustomers] = useState<CustomerRow[]>([]);
+  const [customers, setCustomers] = useState<CustomerRow[]>(() => apiPeek<{ customers: CustomerRow[] }>('/admin/customers')?.customers || []);
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<'recent' | 'spent' | 'orders'>('recent');
   const [detail, setDetail] = useState<CustomerDetail | null>(null);

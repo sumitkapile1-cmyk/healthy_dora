@@ -1,6 +1,20 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
+import AdminCustomers from './admin/AdminCustomers';
+import AdminEnquiries from './admin/AdminEnquiries';
+import AdminHome from './admin/AdminHome';
 import AdminLayout from './admin/AdminLayout';
+import AdminOrders from './admin/AdminOrders';
+import AdminProducts from './admin/AdminProducts';
+import {
+  AdminAnalytics,
+  AdminCategories,
+  AdminCoupons,
+  AdminInventory,
+  AdminPayments,
+  AdminSettings,
+  AdminWebsite,
+} from './admin/AdminViews';
 import Layout from './components/Layout';
 import Loader from './components/Loader';
 import About from './pages/About';
@@ -28,19 +42,6 @@ import Shop from './pages/Shop';
 import Terms from './pages/Terms';
 import Wishlist from './pages/Wishlist';
 
-const AdminHome = lazy(() => import('./admin/AdminHome'));
-const AdminProducts = lazy(() => import('./admin/AdminProducts'));
-const AdminOrders = lazy(() => import('./admin/AdminOrders'));
-const AdminCustomers = lazy(() => import('./admin/AdminCustomers'));
-const AdminEnquiries = lazy(() => import('./admin/AdminEnquiries'));
-const AdminCategories = lazy(() => import('./admin/AdminViews').then((m) => ({ default: m.AdminCategories })));
-const AdminInventory = lazy(() => import('./admin/AdminViews').then((m) => ({ default: m.AdminInventory })));
-const AdminPayments = lazy(() => import('./admin/AdminViews').then((m) => ({ default: m.AdminPayments })));
-const AdminCoupons = lazy(() => import('./admin/AdminViews').then((m) => ({ default: m.AdminCoupons })));
-const AdminAnalytics = lazy(() => import('./admin/AdminViews').then((m) => ({ default: m.AdminAnalytics })));
-const AdminWebsite = lazy(() => import('./admin/AdminViews').then((m) => ({ default: m.AdminWebsite })));
-const AdminSettings = lazy(() => import('./admin/AdminViews').then((m) => ({ default: m.AdminSettings })));
-
 export default function App() {
   return (
     <Suspense fallback={<Loader />}>
@@ -49,7 +50,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        {/* Owner-Only 3D Enterprise Admin Panel */}
+        {/* Owner-Only 3D Enterprise Admin Panel (eagerly bundled for 0ms tab switching) */}
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminHome />} />
           <Route path="products" element={<AdminProducts />} />

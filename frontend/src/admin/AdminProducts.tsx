@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { errorText } from '../context/Auth';
-import { api } from '../services/api';
+import { api, apiPeek } from '../services/api';
 import { formatINR } from '../utils/helpers';
 
 type Cat = { _id: string; name: string };
@@ -44,8 +44,10 @@ function compressImageFile(file: File): Promise<string> {
 }
 
 export default function AdminProducts() {
-  const [items, setItems] = useState<Prod[]>([]);
-  const [categories, setCategories] = useState<Cat[]>([]);
+  const cachedProds = apiPeek<{ items: Prod[] }>('/admin/products');
+  const cachedCats = apiPeek<{ categories: Cat[] }>('/categories');
+  const [items, setItems] = useState<Prod[]>(() => cachedProds?.items || []);
+  const [categories, setCategories] = useState<Cat[]>(() => cachedCats?.categories || []);
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
   const [dragging, setDragging] = useState(false);

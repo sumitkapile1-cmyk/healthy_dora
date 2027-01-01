@@ -1,4 +1,4 @@
-// बॅकएंडशी बोलण्यासाठी एकच छोटा helper + fast in-memory GET cache & deduplication.
+// बॅकएंडशी बोलण्यासाठी एकच छोटा helper + fast memory & sessionStorage GET cache + deduplication.
 // vite.config.ts मधील proxy मुळे '/api' आपोआप http://localhost:5000 ला जातं.
 
 export class ApiError extends Error {
@@ -16,15 +16,48 @@ type Options = {
   body?: unknown;
   /** Skip cache and force network fetch for GET requests */
   fresh?: boolean;
-  /** Custom TTL in ms for GET cache (default 20000ms) */
+  /** Custom TTL in ms for GET cache (default 60000ms) */
   ttlMs?: number;
 };
 
 type CacheEntry = { data: unknown; ts: number };
 
+const STORAGE_PREFIX = 'dora-cache:';
 const getCache = new Map<string, CacheEntry>();
 const inFlight = new Map<string, Promise<unknown>>();
-const DEFAULT_TTL_MS = 20_000;
+const DEFAULT_TTL_MS = 60_000;
+
+function readStorage(path: string): CacheEntry | undefined {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_PREFIX + path);
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw) as CacheEntry;
+    if (parsed && typeof parsed.ts === 'number') {
+      getCache.set(path, parsed);
+      return parsed;
+    }
+  } catch {
+    /* ignore storage errors */
+  }
+  return undefined;
+}
+
+function writeStorage(path: string, entry: CacheEntry): void {
+  try {
+    sessionStorage.setItem(STORAGE_PREFIX + path, JSON.stringify(entry));
+  } catch {
+    /* ignore quota errors (e.g. large base64 payloads) */
+  }
+}
+
+function deleteEntry(key: string): void {
+  getCache.delete(key);
+  try {
+    sessionStorage.removeItem(STORAGE_PREFIX + key);
+  } catch {
+    /* ignore */
+  }
+}
 
 function shouldSkipCache(path: string): boolean {
   return path.startsWith('/admin/live-feed') || path.startsWith('/auth/');
@@ -32,63 +65,57 @@ function shouldSkipCache(path: string): boolean {
 
 function invalidateCache(path: string): void {
   const base = path.split('?')[0];
-  // Clear matching collection prefixes on any mutation so views stay accurate
-  if (base.includes('/products') || base.includes('/stock')) {
-    for (const key of Array.from(getCache.keys())) {
-      if (key.includes('/products') || key.includes('/dashboard') || key.includes('/categories')) {
-        getCache.delete(key);
-      }
+  const allKeys = new Set<string>(getCache.keys());
+  try {
+    for (let i = 0; i < sessionStorage.length; i += 1) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(STORAGE_PREFIX)) allKeys.add(k.slice(STORAGE_PREFIX.length));
     }
-    return;
+  } catch {
+    /* ignore */
   }
-  if (base.includes('/categories')) {
-    for (const key of Array.from(getCache.keys())) {
-      if (key.includes('/categories') || key.includes('/dashboard')) {
-        getCache.delete(key);
-      }
+
+  const shouldDrop = (key: string) => {
+    if (base.includes('/products') || base.includes('/stock')) {
+      return key.includes('/products') || key.includes('/stats') || key.includes('/categories');
     }
-    return;
-  }
-  if (base.includes('/orders') || base.includes('/payments')) {
-    for (const key of Array.from(getCache.keys())) {
-      if (key.includes('/orders') || key.includes('/payments') || key.includes('/dashboard') || key.includes('/customers')) {
-        getCache.delete(key);
-      }
+    if (base.includes('/categories')) {
+      return key.includes('/categories') || key.includes('/stats');
     }
-    return;
-  }
-  if (base.includes('/coupons')) {
-    for (const key of Array.from(getCache.keys())) {
-      if (key.includes('/coupons')) getCache.delete(key);
+    if (base.includes('/orders') || base.includes('/payments')) {
+      return key.includes('/orders') || key.includes('/payments') || key.includes('/stats') || key.includes('/customers');
     }
-    return;
-  }
-  if (base.includes('/enquiries')) {
-    for (const key of Array.from(getCache.keys())) {
-      if (key.includes('/enquiries') || key.includes('/dashboard')) getCache.delete(key);
-    }
-    return;
-  }
-  if (base.includes('/content')) {
-    for (const key of Array.from(getCache.keys())) {
-      if (key.includes('/content')) getCache.delete(key);
-    }
-    return;
-  }
-  // Fallback: clear cache entries sharing the first two path segments
-  const prefix = base.split('/').slice(0, 3).join('/');
-  for (const key of Array.from(getCache.keys())) {
-    if (key.startsWith(prefix)) getCache.delete(key);
+    if (base.includes('/coupons')) return key.includes('/coupons');
+    if (base.includes('/enquiries')) return key.includes('/enquiries') || key.includes('/stats');
+    if (base.includes('/content')) return key.includes('/content');
+    const prefix = base.split('/').slice(0, 3).join('/');
+    return key.startsWith(prefix);
+  };
+
+  for (const key of allKeys) {
+    if (shouldDrop(key)) deleteEntry(key);
   }
 }
 
 export function apiPeek<T>(path: string): T | undefined {
-  const entry = getCache.get(path);
-  return entry ? (entry.data as T) : undefined;
+  const mem = getCache.get(path);
+  if (mem) return mem.data as T;
+  const stored = readStorage(path);
+  return stored ? (stored.data as T) : undefined;
 }
 
 export function clearApiCache(): void {
   getCache.clear();
+  try {
+    const remove: string[] = [];
+    for (let i = 0; i < sessionStorage.length; i += 1) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(STORAGE_PREFIX)) remove.push(k);
+    }
+    remove.forEach((k) => sessionStorage.removeItem(k));
+  } catch {
+    /* ignore */
+  }
 }
 
 export async function api<T>(path: string, { method = 'GET', body, fresh = false, ttlMs = DEFAULT_TTL_MS }: Options = {}): Promise<T> {
@@ -96,7 +123,7 @@ export async function api<T>(path: string, { method = 'GET', body, fresh = false
   const cacheable = isGet && !shouldSkipCache(path);
 
   if (cacheable && !fresh) {
-    const cached = getCache.get(path);
+    const cached = getCache.get(path) || readStorage(path);
     if (cached && Date.now() - cached.ts < ttlMs) {
       return cached.data as T;
     }
@@ -114,7 +141,9 @@ export async function api<T>(path: string, { method = 'GET', body, fresh = false
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new ApiError(res.status, data.message || 'Something went wrong', data.errors);
     if (cacheable) {
-      getCache.set(path, { data, ts: Date.now() });
+      const entry = { data, ts: Date.now() };
+      getCache.set(path, entry);
+      writeStorage(path, entry);
     } else if (!isGet) {
       invalidateCache(path);
     }

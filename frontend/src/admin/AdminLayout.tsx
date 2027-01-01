@@ -156,9 +156,22 @@ export default function AdminLayout() {
     }
 
     void poll(true);
+    // Warm up core admin tabs silently so clicking any sidebar link opens instantly
+    const warmTimer = window.setTimeout(() => {
+      if (!active) return;
+      void Promise.allSettled([
+        api('/admin/products'),
+        api('/categories'),
+        api('/admin/orders?'),
+        api('/admin/customers'),
+        api('/admin/payments'),
+        api('/admin/stats'),
+      ]);
+    }, 350);
     const id = setInterval(() => void poll(false), 15000);
     return () => {
       active = false;
+      clearTimeout(warmTimer);
       clearInterval(id);
     };
   }, [user, soundOn]);

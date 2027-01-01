@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/Auth';
-import { api } from '../services/api';
+import { api, apiPeek } from '../services/api';
 import { formatINR } from '../utils/helpers';
 
 type Stats = {
@@ -39,7 +39,7 @@ type RecentOrder = {
   user?: { name: string; email: string };
 };
 
-function useCountUp(target: number, duration = 650) {
+function useCountUp(target: number, duration = 300) {
   const [val, setVal] = useState(0);
   useEffect(() => {
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -91,24 +91,27 @@ function StatCard3D({
   );
 }
 
+type StatsResponse = {
+  stats: Stats;
+  dailySales: DailySale[];
+  categorySales: CategorySale[];
+  topProducts: TopProduct[];
+  lowStockProducts: LowStockProduct[];
+  recentOrders: RecentOrder[];
+};
+
 export default function AdminHome() {
   const { user } = useAuth();
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [daily, setDaily] = useState<DailySale[]>([]);
-  const [catSales, setCatSales] = useState<CategorySale[]>([]);
-  const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
-  const [lowStock, setLowStock] = useState<LowStockProduct[]>([]);
-  const [recent, setRecent] = useState<RecentOrder[]>([]);
+  const cached = apiPeek<StatsResponse>('/admin/stats');
+  const [stats, setStats] = useState<Stats | null>(() => cached?.stats || null);
+  const [daily, setDaily] = useState<DailySale[]>(() => cached?.dailySales || []);
+  const [catSales, setCatSales] = useState<CategorySale[]>(() => cached?.categorySales || []);
+  const [topProducts, setTopProducts] = useState<TopProduct[]>(() => cached?.topProducts || []);
+  const [lowStock, setLowStock] = useState<LowStockProduct[]>(() => cached?.lowStockProducts || []);
+  const [recent, setRecent] = useState<RecentOrder[]>(() => cached?.recentOrders || []);
 
-  async function load() {
-    const r = await api<{
-      stats: Stats;
-      dailySales: DailySale[];
-      categorySales: CategorySale[];
-      topProducts: TopProduct[];
-      lowStockProducts: LowStockProduct[];
-      recentOrders: RecentOrder[];
-    }>('/admin/stats');
+  async function load(fresh = false) {
+    const r = await api<StatsResponse>('/admin/stats', { fresh });
     setStats(r.stats);
     setDaily(r.dailySales || []);
     setCatSales(r.categorySales || []);
@@ -118,8 +121,8 @@ export default function AdminHome() {
   }
 
   useEffect(() => {
-    void load().catch(() => undefined);
-    const onLive = () => void load().catch(() => undefined);
+    void load(false).catch(() => undefined);
+    const onLive = () => void load(true).catch(() => undefined);
     window.addEventListener('dora-admin-live', onLive);
     return () => window.removeEventListener('dora-admin-live', onLive);
   }, []);
