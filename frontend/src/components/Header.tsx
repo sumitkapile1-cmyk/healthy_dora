@@ -83,14 +83,14 @@ export default function Header({ onMenu }: { onMenu: () => void }) {
   }
 
   const navCls = ({ isActive }: { isActive: boolean }) =>
-    `relative py-1 text-xs font-medium tracking-wide transition-colors ${
-      isActive ? 'text-gold after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:rounded-full after:bg-gold' : 'text-cream/85 hover:text-gold'
+    `rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide transition-all ${
+      isActive ? 'bg-white text-forest shadow-sm' : 'text-cream/90 hover:bg-white/10 hover:text-white'
     }`;
 
   return (
-    <div ref={wrapperRef} className="relative w-full">
-      <header className="w-full border-b border-gold/20 bg-forest/95 text-cream shadow-lg backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-8">
+    <div ref={wrapperRef} className="relative w-full bg-cream/90 px-2 pt-2 backdrop-blur-md sm:px-4 sm:pt-3">
+      <header className="mx-auto w-full max-w-[1540px] rounded-full border border-white/15 bg-gradient-to-r from-deep via-forest to-botanical text-cream shadow-[0_14px_34px_-10px_rgba(91,10,34,0.45)]">
+        <div className="flex w-full items-center justify-between gap-4 px-4 py-2 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -139,9 +139,15 @@ export default function Header({ onMenu }: { onMenu: () => void }) {
               <HeartIcon className="h-5 w-5 sm:h-6 sm:w-6" />
               <Badge count={wishlistCount} />
             </Link>
-            <Link to="/cart" aria-label="Cart" className="relative transition hover:text-gold">
+            <Link to="/cart" aria-label="Cart" className="relative transition hover:text-champagne">
               <CartIcon className="h-5 w-5 sm:h-6 sm:w-6" />
               <Badge count={cartCount} />
+            </Link>
+            <Link
+              to="/shop"
+              className="hidden rounded-full bg-white px-4 py-1.5 text-xs font-bold text-forest shadow-sm transition hover:bg-champagne sm:inline-flex"
+            >
+              Buy Now →
             </Link>
           </div>
         </div>

@@ -1,9 +1,9 @@
 /* मोबाइल bottom navbar: सरकणारा notch + bubble. Colors साईटच्या theme प्रमाणे. */
 .bnav {
-  --bnav-bar: #071a12;   /* forest */
-  --bnav-page: #f7f3e8;  /* cream: notch चा रंग पेजच्या रंगासारखा हवा */
-  --bnav-icon: rgba(247, 243, 232, 0.7);
-  --bnav-gold: #d7b866;
+  --bnav-bar: #5b0a22;
+  --bnav-page: #fbf2f0;
+  --bnav-icon: rgba(251, 242, 240, 0.78);
+  --bnav-gold: #f4c9c7;
 
   position: fixed;
   inset: auto 0 0 0;

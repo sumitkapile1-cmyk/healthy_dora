@@ -3,13 +3,13 @@
    --ss-top: TSX मधून सेट होतो (announcement bar ची उंची), त्यामुळे sidebar header च्या level ला सुरू होते. */
 
 .site-sidebar {
-  --ss-surface: #061B13;
-  --ss-border: rgb(217 182 91 / 22%);
-  --ss-text: rgb(246 242 231 / 78%);
-  --ss-accent: #D9B65B;
-  --ss-active: rgb(217 182 91 / 16%);
-  --ss-tip: #F6F2E7;
-  --ss-tip-text: #061B13;
+  --ss-surface: #3d0516;
+  --ss-border: rgb(244 201 199 / 22%);
+  --ss-text: rgb(251 242 240 / 82%);
+  --ss-accent: #f4c9c7;
+  --ss-active: rgb(244 201 199 / 18%);
+  --ss-tip: #fbf2f0;
+  --ss-tip-text: #3d0516;
 
   position: fixed; top: var(--ss-top, 0px); left: 0; bottom: 0;
   z-index: 40;

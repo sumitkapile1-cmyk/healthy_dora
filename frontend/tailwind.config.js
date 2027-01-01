@@ -4,14 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        forest: '#09291F',
-        deep: '#0B3528',
-        botanical: '#123F30',
-        cream: '#F7F3E8',
-        beige: '#E9DFC9',
+        forest: '#5B0A22',
+        deep: '#3D0516',
+        botanical: '#731430',
+        cream: '#FBF2F0',
+        beige: '#F3DFDC',
         gold: '#D6B45C',
-        champagne: '#E6CA82',
-        ink: '#211F19',
+        champagne: '#F4C9C7',
+        ink: '#241A18',
       },
       fontFamily: {
         serif: ['"Cormorant Garamond"', '"Playfair Display"', 'Georgia', 'serif'],
