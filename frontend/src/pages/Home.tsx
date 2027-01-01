@@ -103,11 +103,11 @@ export default function Home() {
 
           {/* Right: Floating 3D Hero Fruit Composition */}
           <div className="relative flex justify-center md:col-span-6">
-            <div className="animate-float-slow relative w-full max-w-lg overflow-hidden rounded-[32px] border border-white/70 bg-white/30 p-2 shadow-[0_28px_60px_-18px_rgba(91,10,34,0.28)] backdrop-blur-sm">
+            <div className="animate-float-slow relative w-full max-w-xl overflow-hidden rounded-[28px] border-2 border-white/85 bg-[#09291F] shadow-[0_28px_60px_-18px_rgba(91,10,34,0.32)]">
               <img
                 src="/images/hero-dora.jpg"
                 alt="Dehydrated mango, kiwi, orange, apple and strawberry slices in a wooden bowl"
-                className="h-[290px] w-full rounded-[26px] object-cover object-center sm:h-[380px] md:h-[430px]"
+                className="aspect-[4/3] w-full object-cover object-[72%_50%]"
               />
             </div>
           </div>
@@ -133,45 +133,6 @@ export default function Home() {
 
       {/* ===== INTERACTIVE RAIL PRODUCT SLIDER (from Interactive Rail video) ===== */}
       {loading ? <Loader /> : <InteractiveRail products={products} categories={categories} />}
-
-      {/* ===== DUAL COLLECTION BANNERS (using uploaded collection photos) ===== */}
-      <section className="mx-auto max-w-6xl px-4 py-8">
-        <div className="grid gap-6 md:grid-cols-2">
-          <Link
-            to="/category/dehydrated-fruits"
-            className="dora-card group relative overflow-hidden rounded-3xl border border-gold/30 bg-forest text-cream"
-          >
-            <img
-              src="/images/categories/fruits-collection.jpg"
-              alt="DORA Naturals Dehydrated Fruits Collection"
-              className="h-72 w-full object-cover opacity-80 transition duration-500 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/45 to-transparent p-7 flex flex-col justify-end">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.24em] text-gold">250 g Resealable Packs</span>
-              <h3 className="mt-1 font-serif text-3xl font-semibold text-white">Dehydrated Whole Fruits</h3>
-              <p className="mt-1 text-xs text-cream/85">Mango, Kiwi, Orange, Banana &amp; Apple — crisp, pure, zero oil.</p>
-              <span className="mt-4 inline-block text-xs font-semibold text-gold">Shop Dehydrated Fruits →</span>
-            </div>
-          </Link>
-
-          <Link
-            to="/category/fruit-powders"
-            className="dora-card group relative overflow-hidden rounded-3xl border border-gold/30 bg-forest text-cream"
-          >
-            <img
-              src="/images/categories/powders-collection.jpg"
-              alt="DORA Naturals Dehydrated Fruit & Vegetable Powders"
-              className="h-72 w-full object-cover opacity-80 transition duration-500 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-forest via-forest/45 to-transparent p-7 flex flex-col justify-end">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.24em] text-gold">100 g Culinary &amp; Smoothie Pouches</span>
-              <h3 className="mt-1 font-serif text-3xl font-semibold text-white">Fruit, Veggie &amp; Moringa Powders</h3>
-              <p className="mt-1 text-xs text-cream/85">Mango, Kiwi, Orange, Banana, Apple, Onion, Tomato, Garlic &amp; Moringa.</p>
-              <span className="mt-4 inline-block text-xs font-semibold text-gold">Shop Pure Powders →</span>
-            </div>
-          </Link>
-        </div>
-      </section>
 
       {/* ===== SIGNATURE BESTSELLERS GRID ===== */}
       {!loading && bestsellers.length > 0 && (
