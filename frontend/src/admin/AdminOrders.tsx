@@ -48,7 +48,13 @@ type OrderRow = {
 };
 
 const statuses = ['pending', 'confirmed', 'processing', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled', 'returned'];
-const paymentStatuses = ['pending', 'paid', 'failed', 'refunded'];
+
+function paymentBadgeClasses(ps: string) {
+  if (ps === 'paid') return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+  if (ps === 'refunded') return 'bg-yellow-100 text-yellow-800 border-yellow-300';
+  if (ps === 'failed') return 'bg-rose-100 text-rose-800 border-rose-200';
+  return 'bg-slate-100 text-slate-700 border-slate-200';
+}
 
 const POST_PRESETS = [
   { label: 'India Post (Speed Post)', url: 'https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx' },
@@ -59,13 +65,6 @@ const POST_PRESETS = [
   { label: 'Blue Dart', url: 'https://www.bluedart.com/tracking' },
   { label: 'Shiprocket', url: 'https://shiprocket.co/tracking' },
 ];
-
-function paymentBadgeClasses(ps: string) {
-  if (ps === 'paid') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-  if (ps === 'failed') return 'bg-rose-100 text-rose-800 border-rose-200';
-  if (ps === 'refunded') return 'bg-slate-200 text-slate-700 border-slate-300';
-  return 'bg-amber-100 text-amber-800 border-amber-200';
-}
 
 export default function AdminOrders() {
   const [orders, setOrders] = useState<OrderRow[]>(() => apiPeek<{ orders: OrderRow[] }>('/admin/orders?')?.orders || []);
@@ -295,27 +294,16 @@ export default function AdminOrders() {
                   </span>
                 </td>
                 <td className="p-3.5">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-col items-start gap-1">
                     <span className="text-[11px] font-bold uppercase text-slate-600">{o.paymentMethod}</span>
                     <span
-                      className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase ${paymentBadgeClasses(
+                      className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${paymentBadgeClasses(
                         o.paymentStatus
                       )}`}
                     >
                       {o.paymentStatus}
                     </span>
                   </div>
-                  <select
-                    value={o.paymentStatus}
-                    onChange={(e) => void updateOrder(o._id, { paymentStatus: e.target.value }, 'Payment status updated')}
-                    className="mt-1 block rounded-lg border border-slate-300 px-2 py-0.5 text-[11px] font-semibold uppercase"
-                  >
-                    {paymentStatuses.map((ps) => (
-                      <option key={ps} value={ps}>
-                        {ps}
-                      </option>
-                    ))}
-                  </select>
                 </td>
                 <td className="p-3.5 text-xs">
                   {o.trackingNumber ? (
