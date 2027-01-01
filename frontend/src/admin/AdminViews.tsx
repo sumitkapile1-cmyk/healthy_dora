@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { siteConfig } from '../config';
 import { errorText } from '../context/Auth';
-import { api } from '../services/api';
+import { api, apiPeek } from '../services/api';
 import { formatINR } from '../utils/helpers';
 
 function compressCategoryImage(file: File): Promise<string> {
@@ -305,23 +305,105 @@ export function AdminCategories() {
 }
 
 export function AdminInventory() {
-  const [items, setItems] = useState<Prod[]>([]);
+  const cached = apiPeek<{ items: Prod[] }>('/admin/products');
+  const [items, setItems] = useState<Prod[]>(() => cached?.items || []);
+  const [loading, setLoading] = useState(!cached);
   const [filter, setFilter] = useState<'all' | 'low' | 'out'>('all');
+  const [syncingIds, setSyncingIds] = useState<Record<string, boolean>>({});
+  const [feedback, setFeedback] = useState<{ text: string; isError?: boolean } | null>(null);
 
-  async function load() {
-    const res = await api<{ items: Prod[] }>('/admin/products');
-    setItems(res.items || []);
+  async function load(fresh = false) {
+    try {
+      const res = await api<{ items: Prod[] }>('/admin/products', { fresh });
+      setItems(res.items || []);
+    } finally {
+      setLoading(false);
+    }
   }
+
   useEffect(() => {
-    void load();
-    const onLive = () => void load();
+    void load(false);
+    const onLive = () => void load(true);
     window.addEventListener('dora-admin-live', onLive);
     return () => window.removeEventListener('dora-admin-live', onLive);
   }, []);
 
+  function flash(text: string, isError = false) {
+    setFeedback({ text, isError });
+    window.setTimeout(() => {
+      setFeedback((cur) => (cur?.text === text ? null : cur));
+    }, 2200);
+  }
+
   async function adjust(id: string, delta: number) {
-    await api(`/admin/products/${id}/stock`, { method: 'PUT', body: { delta } });
-    await load();
+    let previous = 0;
+    let nextQty = 0;
+    setItems((prev) =>
+      prev.map((p) => {
+        if (p._id !== id) return p;
+        previous = p.stockQuantity;
+        nextQty = Math.max(0, p.stockQuantity + delta);
+        return { ...p, stockQuantity: nextQty };
+      })
+    );
+    setSyncingIds((s) => ({ ...s, [id]: true }));
+    try {
+      const res = await api<{ product: Prod }>(`/admin/products/${id}/stock`, {
+        method: 'PUT',
+        body: { delta },
+      });
+      if (res?.product) {
+        setItems((prev) =>
+          prev.map((p) => (p._id === id ? { ...p, stockQuantity: res.product.stockQuantity } : p))
+        );
+      }
+      flash(`Stock updated (${delta > 0 ? `+${delta}` : delta})`);
+    } catch {
+      // Roll back cleanly if request fails
+      setItems((prev) => prev.map((p) => (p._id === id ? { ...p, stockQuantity: previous } : p)));
+      flash('Could not update stock. Please try again.', true);
+    } finally {
+      setSyncingIds((s) => {
+        const copy = { ...s };
+        delete copy[id];
+        return copy;
+      });
+    }
+  }
+
+  async function setExactStock(id: string, value: number) {
+    if (!Number.isFinite(value) || value < 0) return;
+    const stockQuantity = Math.trunc(value);
+    let previous = 0;
+    setItems((prev) =>
+      prev.map((p) => {
+        if (p._id !== id) return p;
+        previous = p.stockQuantity;
+        return { ...p, stockQuantity };
+      })
+    );
+    setSyncingIds((s) => ({ ...s, [id]: true }));
+    try {
+      const res = await api<{ product: Prod }>(`/admin/products/${id}/stock`, {
+        method: 'PUT',
+        body: { stockQuantity },
+      });
+      if (res?.product) {
+        setItems((prev) =>
+          prev.map((p) => (p._id === id ? { ...p, stockQuantity: res.product.stockQuantity } : p))
+        );
+      }
+      flash(`Stock set to ${stockQuantity} units`);
+    } catch {
+      setItems((prev) => prev.map((p) => (p._id === id ? { ...p, stockQuantity: previous } : p)));
+      flash('Could not update stock. Please try again.', true);
+    } finally {
+      setSyncingIds((s) => {
+        const copy = { ...s };
+        delete copy[id];
+        return copy;
+      });
+    }
   }
 
   const shown = items.filter((p) => {
@@ -335,16 +417,25 @@ export function AdminInventory() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="eyebrow">ATOMIC STOCK CONTROL</span>
-          <h1 className="font-serif text-3xl font-semibold">Inventory Management</h1>
+          <h1 className="font-serif text-3xl font-semibold text-[#5B0A22]">Inventory Management</h1>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {feedback && (
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                feedback.isError ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
+              }`}
+            >
+              {feedback.text}
+            </span>
+          )}
           {(['all', 'low', 'out'] as const).map((f) => (
             <button
               key={f}
               type="button"
               onClick={() => setFilter(f)}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold uppercase ${
-                filter === f ? 'bg-[#08291d] text-gold' : 'border border-gold/40 bg-white text-slate-800'
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold uppercase transition ${
+                filter === f ? 'bg-[#5B0A22] text-white' : 'border border-[#5B0A22]/25 bg-white text-[#5B0A22]'
               }`}
             >
               {f === 'all' ? `All (${items.length})` : f === 'low' ? 'Low Stock' : 'Out of Stock'}
@@ -355,7 +446,7 @@ export function AdminInventory() {
 
       <div className="admin-card-3d overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="bg-black/5 text-xs uppercase opacity-70">
+          <thead className="bg-[#FBF2F0] text-xs uppercase text-[#5B0A22]/80">
             <tr>
               <th className="p-3.5">Product</th>
               <th className="p-3.5">Pack</th>
@@ -364,35 +455,93 @@ export function AdminInventory() {
             </tr>
           </thead>
           <tbody className="divide-y divide-black/10">
-            {shown.map((p) => (
-              <tr key={p._id} className="hover:bg-black/5">
-                <td className="flex items-center gap-3 p-3.5 font-semibold">
-                  <img src={p.mainImage} alt="" className="h-9 w-9 rounded bg-cream object-contain" />
-                  <span>{p.name}</span>
-                </td>
-                <td className="p-3.5 text-xs">{p.packSize}</td>
-                <td className="p-3.5">
-                  <span
-                    className={`rounded-full px-3 py-0.5 text-xs font-bold ${
-                      p.stockQuantity <= 0
-                        ? 'bg-rose-100 text-rose-800'
-                        : p.stockQuantity <= 10
-                        ? 'animate-pulse bg-amber-100 text-amber-800'
-                        : 'bg-emerald-100 text-emerald-800'
-                    }`}
-                  >
-                    {p.stockQuantity} units
-                  </span>
-                </td>
-                <td className="p-3.5">
-                  <div className="flex gap-1.5 text-xs">
-                    <button type="button" onClick={() => void adjust(p._id, -1)} className="rounded-lg border border-slate-300 px-2.5 py-1 font-bold hover:bg-slate-100">-1</button>
-                    <button type="button" onClick={() => void adjust(p._id, 5)} className="rounded-lg bg-emerald-800 px-2.5 py-1 font-bold text-white hover:bg-emerald-700">+5</button>
-                    <button type="button" onClick={() => void adjust(p._id, 20)} className="rounded-lg bg-[#08291d] px-2.5 py-1 font-bold text-gold">+20</button>
-                  </div>
+            {loading && items.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="p-6 text-center text-xs text-slate-500">
+                  Loading inventory...
                 </td>
               </tr>
-            ))}
+            ) : (
+              shown.map((p) => {
+                const isSyncing = Boolean(syncingIds[p._id]);
+                return (
+                  <tr key={p._id} className="hover:bg-[#FBF2F0]/45">
+                    <td className="flex items-center gap-3 p-3.5 font-semibold">
+                      <img src={p.mainImage} alt="" className="h-9 w-9 rounded bg-cream object-contain" />
+                      <span>{p.name}</span>
+                    </td>
+                    <td className="p-3.5 text-xs">{p.packSize}</td>
+                    <td className="p-3.5">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`rounded-full px-3 py-0.5 text-xs font-bold transition ${
+                            p.stockQuantity <= 0
+                              ? 'bg-rose-100 text-rose-800'
+                              : p.stockQuantity <= 10
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          {p.stockQuantity} units
+                        </span>
+                        {isSyncing && <span className="text-[10px] font-medium text-slate-400">saving…</span>}
+                      </div>
+                    </td>
+                    <td className="p-3.5">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => void adjust(p._id, -1)}
+                          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-bold hover:bg-slate-100 active:scale-95 transition"
+                        >
+                          -1
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void adjust(p._id, 1)}
+                          className="rounded-lg border border-emerald-700/30 bg-emerald-50 px-2.5 py-1 font-bold text-emerald-800 hover:bg-emerald-100 active:scale-95 transition"
+                        >
+                          +1
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void adjust(p._id, 5)}
+                          className="rounded-lg bg-emerald-800 px-2.5 py-1 font-bold text-white hover:bg-emerald-700 active:scale-95 transition"
+                        >
+                          +5
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void adjust(p._id, 20)}
+                          className="rounded-lg bg-[#5B0A22] px-2.5 py-1 font-bold text-white hover:bg-[#3D0516] active:scale-95 transition"
+                        >
+                          +20
+                        </button>
+                        <input
+                          type="number"
+                          min="0"
+                          aria-label={`Set exact stock for ${p.name}`}
+                          defaultValue={p.stockQuantity}
+                          key={`${p._id}-${p.stockQuantity}`}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              const val = Number((e.target as HTMLInputElement).value);
+                              if (val !== p.stockQuantity) void setExactStock(p._id, val);
+                            }
+                          }}
+                          onBlur={(e) => {
+                            const val = Number(e.target.value);
+                            if (Number.isFinite(val) && val !== p.stockQuantity) void setExactStock(p._id, val);
+                          }}
+                          className="ml-1 w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center text-xs font-semibold outline-none focus:border-[#5B0A22]"
+                          title="Type exact stock & press Enter"
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>

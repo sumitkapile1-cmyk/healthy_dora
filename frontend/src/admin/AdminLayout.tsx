@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/Auth';
 import { api } from '../services/api';
@@ -111,13 +111,16 @@ export default function AdminLayout() {
     setMobileOpen(false);
   }, [pathname]);
 
-  // Real-time Vercel-compatible order & event polling
+  // Real-time Vercel-compatible order & event polling (15s interval + in-flight guard)
   useEffect(() => {
     if (!user || user.role !== 'admin') return;
     let active = true;
+    let pollInFlight = false;
 
     async function poll(isInitial = false) {
+      if (pollInFlight) return;
       if (document.hidden && !isInitial) return;
+      pollInFlight = true;
       try {
         const res = await api<{
           notifications: AdminNotif[];
@@ -147,11 +150,13 @@ export default function AdminLayout() {
         }
       } catch {
         /* ignore transient poll error */
+      } finally {
+        pollInFlight = false;
       }
     }
 
     void poll(true);
-    const id = setInterval(() => void poll(false), 4500);
+    const id = setInterval(() => void poll(false), 15000);
     return () => {
       active = false;
       clearInterval(id);
@@ -346,7 +351,15 @@ export default function AdminLayout() {
         )}
 
         <main>
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="mx-auto max-w-6xl py-10 text-center text-xs font-semibold text-[#5B0A22]/70">
+                Loading page…
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

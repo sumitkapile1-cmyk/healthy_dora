@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../services/api';
+import { api, apiPeek } from '../services/api';
 import { formatINR } from '../utils/helpers';
 
 type OrderItem = {
@@ -68,7 +68,7 @@ function paymentBadgeClasses(ps: string) {
 }
 
 export default function AdminOrders() {
-  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [orders, setOrders] = useState<OrderRow[]>(() => apiPeek<{ orders: OrderRow[] }>('/admin/orders?')?.orders || []);
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<OrderRow | null>(null);
