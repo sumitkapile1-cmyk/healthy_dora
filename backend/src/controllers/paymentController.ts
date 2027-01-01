@@ -67,7 +67,7 @@ export async function verifyPayment(req: Request, res: Response) {
 
 export async function handleWebhook(req: Request, res: Response) {
   const signature = String(req.headers['x-razorpay-signature'] || '');
-  const rawBody = JSON.stringify(req.body || {});
+  const rawBody = (req as unknown as { rawBody?: string }).rawBody ?? JSON.stringify(req.body || {});
   if (!verifyRazorpayWebhookSignature(rawBody, signature)) {
     throw new AppError(400, 'Invalid webhook signature');
   }

@@ -17,7 +17,14 @@ app.use(
   })
 );
 app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }));
-app.use(express.json({ limit: '1mb' }));
+app.use(
+  express.json({
+    limit: '1mb',
+    verify: (req, _res, buf) => {
+      (req as unknown as { rawBody?: string }).rawBody = buf.toString('utf8');
+    },
+  })
+);
 app.use(cookieParser());
 if (env.NODE_ENV !== 'test') app.use(morgan('tiny'));
 
