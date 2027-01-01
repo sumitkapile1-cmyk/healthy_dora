@@ -74,6 +74,7 @@ admin.delete('/products/:id', ah(products.adminArchiveProduct));
 admin.put('/categories/:id', ah(adminCtrl.updateCategory));
 admin.get('/orders', ah(adminCtrl.listOrders));
 admin.put('/orders/:id', ah(adminCtrl.updateOrderStatus));
+admin.post('/orders/:id/refund', ah(adminCtrl.refundOrder));
 admin.get('/customers', ah(adminCtrl.listCustomers));
 admin.get('/customers/:id', ah(adminCtrl.getCustomerDetail));
 admin.get('/payments', ah(adminCtrl.listPayments));

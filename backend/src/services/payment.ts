@@ -72,3 +72,22 @@ export function verifyRazorpayWebhookSignature(rawBody: string, signature: strin
   const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
   return safeEqualHex(expected, signature);
 }
+
+export async function createRazorpayRefund(paymentId: string, amountInr?: number) {
+  if (!isRazorpayConfigured()) {
+    throw new AppError(503, 'Razorpay credentials are not configured for refunds');
+  }
+  const auth = Buffer.from(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`).toString('base64');
+  const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${auth}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(amountInr ? { amount: Math.round(amountInr * 100) } : {}),
+  });
+  if (!res.ok) {
+    throw new AppError(502, 'Could not process Razorpay refund');
+  }
+  return (await res.json()) as { id: string; status: string; amount: number };
+}

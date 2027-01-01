@@ -11,6 +11,7 @@ import { SiteContent } from '../models/SiteContent';
 import { User } from '../models/User';
 import { sendOrderEmail } from '../services/email';
 import { pushAdminNotification } from '../services/notifyAdmin';
+import { createRazorpayRefund } from '../services/payment';
 import { AppError } from '../utils/AppError';
 import { couponSchema } from '../validators/schemas';
 
@@ -474,6 +475,34 @@ export async function updateSiteContent(req: Request, res: Response) {
   const content = await SiteContent.findOneAndUpdate({ key: 'main' }, { $set: patch }, { upsert: true, new: true });
   await logAdminAction(req, 'site_content_updated', 'SiteContent', content.id, 'Published website content & banner settings');
   res.json({ content });
+}
+
+export async function refundOrder(req: Request, res: Response) {
+  const order = await Order.findById(req.params.id);
+  if (!order) throw new AppError(404, 'Order not found');
+  if (order.paymentStatus !== 'paid' || !order.razorpayPaymentId) {
+    throw new AppError(400, 'Order does not have a verified online payment to refund');
+  }
+  const refund = await createRazorpayRefund(order.razorpayPaymentId, order.total);
+  order.paymentStatus = 'refunded';
+  order.status = 'cancelled';
+  order.statusHistory = order.statusHistory || [];
+  order.statusHistory.push({ status: 'cancelled', at: new Date(), note: `Refunded via Razorpay (${refund.id})` });
+  await order.save();
+  await logAdminAction(req, 'order_refunded', 'Order', order.id, `Refunded #${order.orderNumber} (${refund.id})`);
+  const orderUser = await User.findById(order.user).select('name email');
+  await sendOrderEmail({
+    to: orderUser?.email,
+    name: orderUser?.name || order.shippingAddress?.fullName,
+    orderNumber: order.orderNumber,
+    total: order.total,
+    status: order.status,
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    heading: 'Refund Processed',
+    note: `Refund Reference: ${refund.id}`,
+  });
+  res.json({ order, refund });
 }
 
 export async function listActivityLogs(_req: Request, res: Response) {

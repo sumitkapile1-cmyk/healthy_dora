@@ -51,57 +51,48 @@ export default function Home() {
 
   return (
     <main>
-      {/* ===== CINEMATIC MOBILE-FIRST LUXURY HERO ===== */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-forest via-deep to-botanical text-cream">
-        <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-gold/10 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-0 right-0 h-96 w-96 rounded-full bg-emerald-700/15 blur-3xl" />
+      {/* ===== CINEMATIC HERO: TEXT OVERLAID DIRECTLY ON HERO IMAGE ===== */}
+      <section className="relative min-h-[420px] overflow-hidden bg-forest text-cream sm:min-h-[500px] md:min-h-[560px]">
+        <img
+          src="/images/hero-dora.jpg"
+          alt="Dehydrated mango, kiwi, orange, apple and strawberry slices in a wooden bowl"
+          className="absolute inset-0 h-full w-full object-cover object-[75%_50%] md:object-right"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#09291F]/95 via-[#09291F]/78 to-[#09291F]/20"
+          aria-hidden="true"
+        />
 
-        <div className="mx-auto max-w-6xl md:grid md:grid-cols-2 md:items-center">
-          <div className="animate-fade-up px-5 pb-6 pt-7 md:py-20">
-            <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1 text-[10px] font-semibold tracking-[0.25em] text-champagne sm:text-[11px]">
-              DORA INDUSTRIES • PREMIUM NATURAL NUTRITION
-            </span>
-            <h1 className="mt-3 font-serif text-4xl font-semibold leading-[1.04] tracking-wide text-white sm:text-5xl md:text-6xl">
-              DORA <span className="italic text-gold">NATURALS</span>
+        <div className="relative z-10 mx-auto flex min-h-[420px] max-w-6xl items-center px-5 py-12 sm:min-h-[500px] md:min-h-[560px] md:px-8">
+          <div className="animate-fade-up max-w-xl">
+            <h1 className="font-serif text-4xl font-bold leading-[1.04] tracking-wide text-white sm:text-5xl md:text-6xl">
+              HEALTHY <span className="text-gold">DORA</span>
             </h1>
-            <p className="mt-2 font-serif text-xl italic text-champagne md:text-2xl">
+            <p className="mt-2 font-serif text-xl italic text-champagne sm:text-2xl md:text-3xl">
               Nature, Preserved Beautifully.
             </p>
-            <p className="mt-2.5 max-w-md text-sm leading-relaxed text-cream/85">
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-cream/90 sm:text-base">
               Premium Dehydrated Fruits, Vegetables &amp; Superfood Powders.
             </p>
 
-            <div className="mt-5 flex flex-wrap gap-3 sm:mt-7">
+            <div className="mt-6 flex flex-wrap gap-3">
               <Link
                 to="/shop"
-                className="btn-shimmer animate-pulse-gold rounded-full bg-gold px-6 py-3 text-xs font-bold uppercase tracking-wider text-forest transition hover:bg-champagne sm:px-7 sm:py-3.5 sm:text-sm"
+                className="btn-shimmer animate-pulse-gold rounded-full bg-gold px-6 py-3 text-xs font-bold uppercase tracking-wider text-forest shadow-lg transition hover:bg-champagne sm:px-7 sm:py-3.5 sm:text-sm"
               >
                 EXPLORE PRODUCTS
               </Link>
               <Link
                 to="/process"
-                className="rounded-full border border-gold/60 px-6 py-3 text-xs font-bold uppercase tracking-wider text-cream transition hover:bg-gold/15 sm:px-7 sm:py-3.5 sm:text-sm"
+                className="rounded-full border border-gold/70 bg-forest/40 px-6 py-3 text-xs font-bold uppercase tracking-wider text-cream backdrop-blur-sm transition hover:bg-gold/20 sm:px-7 sm:py-3.5 sm:text-sm"
               >
                 OUR PROCESS
               </Link>
             </div>
           </div>
-
-          <div className="relative bg-deep">
-            <img
-              src="/images/hero-dora.jpg"
-              alt="Carved wooden bowl overflowing with dehydrated mango, kiwi, orange, apple and strawberry slices"
-              className="h-[270px] w-full object-cover object-[70%_50%] sm:h-[360px] md:h-[540px]"
-            />
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-forest to-transparent md:inset-y-0 md:right-auto md:h-auto md:w-28 md:bg-gradient-to-r" />
-            <div className="animate-float-slow absolute bottom-4 right-4 rounded-2xl border border-gold/40 bg-forest/85 px-3.5 py-2.5 text-xs shadow-xl backdrop-blur-md">
-              <p className="font-semibold text-gold">100% Natural Harvest</p>
-              <p className="text-cream/80">Zero added sugar • Zero oil</p>
-            </div>
-          </div>
         </div>
 
-        <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-3 px-5 pb-8 pt-4 md:grid-cols-4">
+        <ul className="relative z-10 mx-auto grid max-w-6xl grid-cols-2 gap-3 px-5 pb-8 pt-2 md:grid-cols-4 md:px-8">
           {pillars.map((p) => (
             <li key={p.title} className="rounded-2xl border border-gold/25 bg-deep/70 p-4 backdrop-blur-sm">
               <p className="font-serif text-base font-semibold text-gold">{p.title}</p>
