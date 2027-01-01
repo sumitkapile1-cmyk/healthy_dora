@@ -27,8 +27,6 @@ const ChartIcon = () => <Ico><path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" 
 const GlobeIcon = () => <Ico><circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" /></Ico>;
 const GearIcon = () => <Ico><circle cx="12" cy="12" r="3" /><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" /></Ico>;
 const BellIcon = () => <Ico><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></Ico>;
-const MoonIcon = () => <Ico><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></Ico>;
-const SunIcon = () => <Ico><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></Ico>;
 const StoreIcon = () => <Ico><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M9 22V12h6v10" /></Ico>;
 const LogoutIcon = () => <Ico><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></Ico>;
 
@@ -94,7 +92,6 @@ export default function AdminLayout() {
 
   const [open, setOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [dark, setDark] = useState(false);
   const [soundOn, setSoundOn] = useState(() => {
     try {
       return localStorage.getItem('dora-admin-sound') !== '0';
@@ -193,7 +190,7 @@ export default function AdminLayout() {
   if (user.role !== 'admin') return <Navigate to="/" replace />;
 
   return (
-    <div className={`admin-page${dark ? ' dark' : ''}`}>
+    <div className="admin-page">
       {mobileOpen && (
         <button
           type="button"
@@ -240,24 +237,14 @@ export default function AdminLayout() {
             <StoreIcon />
           </Link>
           {(open || mobileOpen) && (
-            <>
-              <button
-                type="button"
-                onClick={() => setDark(!dark)}
-                title="Toggle dark/light"
-                className="grid h-9 w-9 place-items-center rounded-xl text-cream/80 hover:bg-white/10 hover:text-gold"
-              >
-                {dark ? <SunIcon /> : <MoonIcon />}
-              </button>
-              <button
-                type="button"
-                onClick={logout}
-                title="Logout"
-                className="grid h-9 w-9 place-items-center rounded-xl text-rose-300 hover:bg-rose-500/20"
-              >
-                <LogoutIcon />
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={logout}
+              title="Logout"
+              className="grid h-9 w-9 place-items-center rounded-xl text-rose-300 hover:bg-rose-500/20"
+            >
+              <LogoutIcon />
+            </button>
           )}
         </div>
       </aside>

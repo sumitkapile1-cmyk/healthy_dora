@@ -76,9 +76,9 @@ function StatCard3D({
   const count = useCountUp(value);
   const accentMap = {
     emerald: 'text-[#5b0a22] dark:text-[#f4c9c7]',
-    gold: 'text-[#8c5a1f] dark:text-[#e6ca82]',
-    amber: 'text-[#731430] dark:text-[#f4c9c7]',
-    rose: 'text-rose-700 dark:text-rose-300',
+    gold: 'text-[#731430] dark:text-[#e6ca82]',
+    amber: 'text-[#3d0516] dark:text-[#f4c9c7]',
+    rose: 'text-[#8c1d40] dark:text-rose-300',
   };
   return (
     <div className="admin-card-3d p-5">
@@ -124,16 +124,26 @@ export default function AdminHome() {
     return () => window.removeEventListener('dora-admin-live', onLive);
   }, []);
 
-  const maxDaily = Math.max(1, ...daily.map((d) => d.revenue));
+  const dailyMap = new Map(daily.map((d) => [d._id, d]));
+  const full14 = Array.from({ length: 14 }, (_, i) => {
+    const dt = new Date();
+    dt.setDate(dt.getDate() - (13 - i));
+    const key = dt.toISOString().slice(0, 10);
+    const found = dailyMap.get(key);
+    return { _id: key, label: dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }), revenue: found?.revenue || 0, orders: found?.orders || 0 };
+  });
+
+  const maxDaily = Math.max(1, ...full14.map((d) => d.revenue));
   const maxCat = Math.max(1, ...catSales.map((c) => c.revenue));
 
-  const svgPoints = daily
+  const svgPoints = full14
     .map((d, idx) => {
-      const x = daily.length <= 1 ? 150 : (idx / (daily.length - 1)) * 300;
-      const y = 90 - (d.revenue / maxDaily) * 75;
+      const x = (idx / 13) * 300;
+      const y = 92 - (d.revenue / maxDaily) * 74;
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(' ');
+  const areaPoints = `0,92 ${svgPoints} 300,92`;
 
   return (
     <div className="mx-auto max-w-7xl space-y-7">
@@ -169,33 +179,41 @@ export default function AdminHome() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="admin-card-3d p-6">
           <div className="flex items-center justify-between">
-            <h2 className="font-serif text-xl font-semibold">14-Day Revenue Trend</h2>
-            <span className="text-xs opacity-65">{daily.length} active day(s)</span>
+            <h2 className="font-serif text-xl font-semibold text-[#3d0516] dark:text-[#fbf2f0]">14-Day Revenue Trend</h2>
+            <span className="rounded-full bg-[#5b0a22]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#5b0a22] dark:bg-white/10 dark:text-[#f4c9c7]">
+              {daily.length} active day(s)
+            </span>
           </div>
-          {daily.length === 0 ? (
-            <p className="mt-6 text-sm opacity-60">No non-cancelled orders in the last 14 days yet.</p>
-          ) : (
-            <div className="mt-4">
-              <svg viewBox="0 0 300 100" className="h-36 w-full overflow-visible">
-                <defs>
-                  <linearGradient id="doraLineGrad" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#5b0a22" />
-                    <stop offset="100%" stopColor="#d6b45c" />
-                  </linearGradient>
-                </defs>
-                <polyline fill="none" stroke="url(#doraLineGrad)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={svgPoints} />
-                {daily.map((d, idx) => {
-                  const x = daily.length <= 1 ? 150 : (idx / (daily.length - 1)) * 300;
-                  const y = 90 - (d.revenue / maxDaily) * 75;
-                  return <circle key={d._id} cx={x} cy={y} r="4.5" fill="#f4c9c7" stroke="#5b0a22" strokeWidth="2" />;
-                })}
-              </svg>
-              <div className="mt-2 flex justify-between text-[10px] opacity-60">
-                <span>{daily[0]?._id}</span>
-                <span>{daily[daily.length - 1]?._id}</span>
-              </div>
+          <div className="mt-4">
+            <svg viewBox="0 0 300 100" className="h-36 w-full overflow-visible">
+              <defs>
+                <linearGradient id="doraLineGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#5b0a22" />
+                  <stop offset="100%" stopColor="#d6b45c" />
+                </linearGradient>
+                <linearGradient id="doraAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#5b0a22" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="#5b0a22" stopOpacity="0.0" />
+                </linearGradient>
+              </defs>
+              <line x1="0" y1="22" x2="300" y2="22" stroke="currentColor" strokeOpacity="0.08" strokeDasharray="3 3" />
+              <line x1="0" y1="57" x2="300" y2="57" stroke="currentColor" strokeOpacity="0.08" strokeDasharray="3 3" />
+              <line x1="0" y1="92" x2="300" y2="92" stroke="currentColor" strokeOpacity="0.12" />
+              <polygon fill="url(#doraAreaGrad)" points={areaPoints} />
+              <polyline fill="none" stroke="url(#doraLineGrad)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" points={svgPoints} />
+              {full14.map((d, idx) => {
+                if (d.revenue <= 0) return null;
+                const x = (idx / 13) * 300;
+                const y = 92 - (d.revenue / maxDaily) * 74;
+                return <circle key={d._id} cx={x} cy={y} r="4" fill="#f4c9c7" stroke="#5b0a22" strokeWidth="2" />;
+              })}
+            </svg>
+            <div className="mt-2 flex justify-between text-[11px] font-medium text-[#6b5350] dark:text-[#d4b8b5]">
+              <span>{full14[0]?.label}</span>
+              <span>{full14[6]?.label}</span>
+              <span>{full14[13]?.label}</span>
             </div>
-          )}
+          </div>
         </div>
 
         <div className="admin-card-3d p-6">
