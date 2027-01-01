@@ -263,17 +263,17 @@ export default function AdminLayout() {
       </aside>
 
       <div className="admin-main">
-        {/* Top Enterprise Bar */}
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/30 bg-white/80 px-4 py-3 shadow-sm backdrop-blur-md dark:bg-forest/70">
+        {/* Top Skeuomorphic Glass Bar */}
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#5b0a22]/15 bg-white/80 px-4 py-3 text-[#241a18] shadow-[8px_8px_20px_rgba(91,10,34,0.06),-6px_-6px_16px_rgba(255,255,255,0.9)] backdrop-blur-md dark:bg-[#2d0914]/85 dark:text-[#fbf2f0]">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-xl border border-gold/35 px-3 py-1.5 text-xs font-semibold lg:hidden"
+              className="rounded-xl border border-[#5b0a22]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#5b0a22] lg:hidden"
             >
               ☰ Menu
             </button>
-            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-600/25 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
               Live Order Sync Active
             </span>
@@ -283,7 +283,7 @@ export default function AdminLayout() {
             <button
               type="button"
               onClick={toggleSound}
-              className="rounded-xl border border-gold/30 px-3 py-1.5 text-xs font-semibold transition hover:border-gold"
+              className="rounded-xl border border-[#5b0a22]/20 bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#5b0a22] shadow-sm transition hover:border-[#5b0a22]/50 dark:bg-[#3d0516] dark:text-[#f4c9c7]"
             >
               {soundOn ? '🔔 Sound On' : '🔕 Muted'}
             </button>
@@ -292,7 +292,7 @@ export default function AdminLayout() {
               type="button"
               onClick={() => setBellOpen(!bellOpen)}
               aria-label="Notification center"
-              className="relative grid h-9 w-9 place-items-center rounded-xl border border-gold/30 transition hover:border-gold"
+              className="relative grid h-9 w-9 place-items-center rounded-xl border border-[#5b0a22]/20 bg-white/90 text-[#5b0a22] shadow-sm transition hover:border-[#5b0a22]/50 dark:bg-[#3d0516] dark:text-[#f4c9c7]"
             >
               <BellIcon />
               {unreadCount > 0 && (

@@ -75,15 +75,15 @@ function StatCard3D({
 }) {
   const count = useCountUp(value);
   const accentMap = {
-    emerald: 'text-emerald-800 dark:text-emerald-300',
-    gold: 'text-[#8c6b1f] dark:text-[#d9b65b]',
-    amber: 'text-amber-700 dark:text-amber-300',
+    emerald: 'text-[#5b0a22] dark:text-[#f4c9c7]',
+    gold: 'text-[#8c5a1f] dark:text-[#e6ca82]',
+    amber: 'text-[#731430] dark:text-[#f4c9c7]',
     rose: 'text-rose-700 dark:text-rose-300',
   };
   return (
     <div className="admin-card-3d p-5">
       <p className="text-[11px] font-bold uppercase tracking-wider opacity-65">{label}</p>
-      <p className={`mt-2 font-serif text-3xl font-bold ${accentMap[accent]}`}>
+      <p className={`mt-2 font-sans text-3xl font-bold tracking-tight ${accentMap[accent]}`}>
         {isCurrency ? formatINR(count) : count}
       </p>
       <p className="mt-1.5 text-xs opacity-70">{sub}</p>
@@ -144,7 +144,7 @@ export default function AdminHome() {
           <p className="mt-1 text-sm opacity-75">Real-time Healthy DORA sales, live orders, customers, and inventory intelligence.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/admin/products" className="rounded-xl bg-[#08291d] px-4 py-2 text-xs font-semibold text-gold shadow hover:bg-[#061b13]">
+          <Link to="/admin/products" className="rounded-xl bg-[#5b0a22] px-4 py-2 text-xs font-semibold text-white shadow transition hover:bg-[#3d0516]">
             + Add Product
           </Link>
           <Link to="/admin/orders" className="rounded-xl border border-gold/40 bg-white/80 px-4 py-2 text-xs font-semibold text-slate-900 hover:bg-white">
@@ -179,15 +179,15 @@ export default function AdminHome() {
               <svg viewBox="0 0 300 100" className="h-36 w-full overflow-visible">
                 <defs>
                   <linearGradient id="doraLineGrad" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#087a54" />
-                    <stop offset="100%" stopColor="#d9b65b" />
+                    <stop offset="0%" stopColor="#5b0a22" />
+                    <stop offset="100%" stopColor="#d6b45c" />
                   </linearGradient>
                 </defs>
                 <polyline fill="none" stroke="url(#doraLineGrad)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={svgPoints} />
                 {daily.map((d, idx) => {
                   const x = daily.length <= 1 ? 150 : (idx / (daily.length - 1)) * 300;
                   const y = 90 - (d.revenue / maxDaily) * 75;
-                  return <circle key={d._id} cx={x} cy={y} r="4" fill="#d9b65b" stroke="#08291d" strokeWidth="1.5" />;
+                  return <circle key={d._id} cx={x} cy={y} r="4.5" fill="#f4c9c7" stroke="#5b0a22" strokeWidth="2" />;
                 })}
               </svg>
               <div className="mt-2 flex justify-between text-[10px] opacity-60">
@@ -212,7 +212,7 @@ export default function AdminHome() {
                   </div>
                   <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#087a54] to-[#d9b65b] transition-all duration-700"
+                      className="h-full rounded-full bg-gradient-to-r from-[#5b0a22] to-[#d6b45c] transition-all duration-700"
                       style={{ width: `${Math.max(8, Math.round((c.revenue / maxCat) * 100))}%` }}
                     />
                   </div>

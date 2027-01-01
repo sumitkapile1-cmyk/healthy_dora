@@ -19,11 +19,36 @@ type Prod = {
   mainImage?: string;
 };
 
+function compressImageFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read image file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file'));
+      img.onload = () => {
+        const max = 720;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return resolve(String(reader.result));
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.84));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function AdminProducts() {
   const [items, setItems] = useState<Prod[]>([]);
   const [categories, setCategories] = useState<Cat[]>([]);
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
+  const [dragging, setDragging] = useState(false);
   const [editing, setEditing] = useState<Prod | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Prod | null>(null);
   const [form, setForm] = useState({
@@ -177,13 +202,49 @@ export default function AdminProducts() {
           placeholder="Stock Qty"
           className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
         />
-        <input
-          value={form.mainImage}
-          onChange={(e) => setForm({ ...form, mainImage: e.target.value })}
-          placeholder="Image URL (/images/products/...)"
-          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm sm:col-span-2"
-        />
-        <button type="submit" className="rounded-xl bg-[#08291d] px-4 py-2 text-sm font-semibold text-gold hover:bg-[#061b13]">
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={async (e) => {
+            e.preventDefault();
+            setDragging(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file && file.type.startsWith('image/')) {
+              const dataUrl = await compressImageFile(file);
+              setForm((f) => ({ ...f, mainImage: dataUrl }));
+            }
+          }}
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed p-3 transition sm:col-span-2 ${
+            dragging ? 'border-[#5b0a22] bg-[#f4c9c7]/30' : 'border-slate-300 bg-slate-50/70'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <img src={form.mainImage || '/images/hero-dora.jpg'} alt="Preview" className="h-12 w-12 rounded-xl border bg-white object-contain p-0.5" />
+            <div className="text-xs">
+              <p className="font-semibold text-slate-800">Drag &amp; drop product image here</p>
+              <p className="text-slate-500">or click Browse / paste URL below</p>
+            </div>
+          </div>
+          <label className="cursor-pointer rounded-xl border border-[#5b0a22]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#5b0a22] hover:bg-[#fbf2f0]">
+            Browse Image
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  const dataUrl = await compressImageFile(file);
+                  setForm((f) => ({ ...f, mainImage: dataUrl }));
+                }
+              }}
+            />
+          </label>
+        </div>
+        <button type="submit" className="rounded-xl bg-[#5b0a22] px-4 py-2 text-sm font-semibold text-white shadow hover:bg-[#3d0516]">
           + Add Product
         </button>
         {error && <p className="text-xs text-rose-700 sm:col-span-3">{error}</p>}
