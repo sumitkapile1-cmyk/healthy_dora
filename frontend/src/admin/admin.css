@@ -1,20 +1,27 @@
-/* Healthy DORA 3D Glassmorphism Enterprise Admin Theme */
+/* Healthy DORA Skeuomorphism & Luxury Burgundy-Blush Admin Theme */
 
 .admin-page {
-  --page: #f6f2e7;
-  --surface: rgba(255, 255, 255, 0.88);
-  --sidebar: #061b13;
-  --forest: #08291d;
-  --emerald: #087a54;
-  --gold: #d9b65b;
-  --text: #16241d;
-  --soft: #4e5e55;
-  --border: rgba(217, 182, 91, 0.28);
-  --shadow: 0 22px 54px -18px rgba(8, 41, 29, 0.16);
+  --page: #f5efe6;
+  --surface: #fbf7f2;
+  --sidebar: #3d0516;
+  --burgundy: #5b0a22;
+  --blush: #f4c9c7;
+  --text: #241a18;
+  --soft: #6b5350;
+  --border: rgba(91, 10, 34, 0.12);
+  --skeuo-shadow:
+    12px 12px 28px rgba(91, 10, 34, 0.08),
+    -10px -10px 24px rgba(255, 255, 255, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --skeuo-inset:
+    inset 4px 4px 10px rgba(91, 10, 34, 0.08),
+    inset -4px -4px 10px rgba(255, 255, 255, 0.9);
 
   min-height: 100vh;
   display: flex;
-  background: radial-gradient(circle at 85% 10%, rgba(217, 182, 91, 0.14), transparent 42%), var(--page);
+  background:
+    radial-gradient(circle at 85% 8%, rgba(244, 201, 199, 0.35), transparent 42%),
+    linear-gradient(145deg, #f9f4ed 0%, #efe6dc 100%);
   color: var(--text);
   font-family: Inter, system-ui, sans-serif;
   transition: background 0.25s ease, color 0.25s ease;
@@ -22,16 +29,19 @@
 
 .admin-page.dark {
   color-scheme: dark;
-  --page: #04130d;
-  --surface: rgba(8, 41, 29, 0.78);
-  --sidebar: #030e09;
-  --text: #f6f2e7;
-  --soft: #a9b8af;
-  --border: rgba(217, 182, 91, 0.24);
-  --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  --page: #18060c;
+  --surface: rgba(45, 9, 20, 0.85);
+  --sidebar: #110308;
+  --text: #fbf2f0;
+  --soft: #d4b8b5;
+  --border: rgba(244, 201, 199, 0.18);
+  --skeuo-shadow:
+    10px 10px 28px rgba(0, 0, 0, 0.5),
+    -6px -6px 18px rgba(91, 10, 34, 0.18),
+    inset 0 1px 0 rgba(244, 201, 199, 0.15);
 }
 
-/* ---- Desktop Fixed Collapsible Sidebar ---- */
+/* ---- Desktop Floating Skeuomorphic Sidebar ---- */
 .admin-sidebar {
   position: fixed;
   top: 16px;
@@ -43,11 +53,13 @@
   flex-direction: column;
   gap: 10px;
   padding: 16px 14px;
-  border-radius: 24px;
-  border: 1px solid rgba(217, 182, 91, 0.26);
-  background: linear-gradient(180deg, #08291d 0%, #061b13 100%);
-  box-shadow: 0 24px 60px rgba(4, 19, 13, 0.42);
-  color: rgba(246, 242, 231, 0.8);
+  border-radius: 26px;
+  border: 1px solid rgba(244, 201, 199, 0.24);
+  background: linear-gradient(180deg, #5b0a22 0%, #3d0516 100%);
+  box-shadow:
+    0 24px 56px rgba(61, 5, 22, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: rgba(251, 242, 240, 0.85);
   transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s ease;
   overflow: hidden;
 }
@@ -62,7 +74,7 @@
   justify-content: space-between;
   min-height: 44px;
   padding-bottom: 8px;
-  border-bottom: 1px solid rgba(217, 182, 91, 0.18);
+  border-bottom: 1px solid rgba(244, 201, 199, 0.18);
 }
 
 .admin-sidebar-nav {
@@ -74,7 +86,7 @@
   flex-direction: column;
   gap: 4px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(217, 182, 91, 0.35) transparent;
+  scrollbar-color: rgba(244, 201, 199, 0.35) transparent;
 }
 
 .admin-nav-item {
@@ -85,7 +97,7 @@
   height: 42px;
   padding: 0 12px;
   border-radius: 12px;
-  color: rgba(246, 242, 231, 0.78);
+  color: rgba(251, 242, 240, 0.82);
   text-decoration: none;
   font-size: 13.5px;
   font-weight: 500;
@@ -94,16 +106,16 @@
 }
 
 .admin-nav-item:hover {
-  background: rgba(217, 182, 91, 0.14);
-  color: #d9b65b;
+  background: rgba(244, 201, 199, 0.14);
+  color: #ffffff;
   transform: translateX(2px);
 }
 
 .admin-nav-item.active {
-  background: linear-gradient(90deg, rgba(217, 182, 91, 0.24), rgba(8, 122, 84, 0.22));
-  color: #d9b65b;
+  background: linear-gradient(90deg, rgba(244, 201, 199, 0.26), rgba(255, 255, 255, 0.1));
+  color: #ffffff;
   font-weight: 600;
-  box-shadow: inset 3px 0 0 #d9b65b;
+  box-shadow: inset 3px 0 0 #f4c9c7, 0 4px 12px rgba(0, 0, 0, 0.18);
 }
 
 .admin-nav-item .icon {
@@ -134,21 +146,20 @@
   margin-left: 294px;
 }
 
-/* ---- 3D Glassmorphism Cards ---- */
+/* ---- Skeuomorphic 3D Dashboard Cards ---- */
 .admin-card-3d {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 22px;
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(14px);
+  border-radius: 24px;
+  box-shadow: var(--skeuo-shadow);
+  backdrop-filter: blur(12px);
   transform-style: preserve-3d;
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.32s ease, border-color 0.25s ease;
 }
 
 .admin-card-3d:hover {
-  transform: perspective(900px) translateY(-4px) rotateX(1.6deg) rotateY(-1.2deg);
-  border-color: rgba(217, 182, 91, 0.65);
-  box-shadow: 0 26px 56px -18px rgba(8, 41, 29, 0.24), 0 0 24px rgba(217, 182, 91, 0.14);
+  transform: perspective(900px) translateY(-4px) rotateX(1.4deg) rotateY(-1deg);
+  border-color: rgba(91, 10, 34, 0.28);
 }
 
 .eyebrow {
@@ -157,11 +168,11 @@
   font-weight: 700;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: #087a54;
+  color: #5b0a22;
 }
 
 .admin-page.dark .eyebrow {
-  color: #d9b65b;
+  color: #f4c9c7;
 }
 
 /* Mobile drawer */

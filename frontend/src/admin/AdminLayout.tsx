@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/Auth';
 import { api } from '../services/api';
+import AdminLogin from './AdminLogin';
 import './admin.css';
 
 function Ico({ children }: { children: ReactNode }) {
@@ -188,7 +189,7 @@ export default function AdminLayout() {
   }
 
   if (loading) return <p className="p-8 text-center text-sm">Loading Admin Dashboard...</p>;
-  if (!user) return <Navigate to="/login" replace state={{ from: '/admin' }} />;
+  if (!user) return <AdminLogin />;
   if (user.role !== 'admin') return <Navigate to="/" replace />;
 
   return (
